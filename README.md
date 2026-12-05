@@ -27,8 +27,8 @@ Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sen
 | llama.cpp HIP, token-for-token against the CPU | ⏳ planned before any math library work |
 | POWER8 VSX/MASS llama.cpp kernels on POWER9 | ⏳ planned: our [POWER8 patches](https://github.com/Scottcjn/llama-cpp-power8) re-tested and tuned on POWER9 |
 | rocBLAS 7.2.4 (library + Tensile kernels for gfx1201) | ✅ **builds on ppc64le** with stock clang-22 plus our Tensile patch. Smoke test on the R9700 against a double-precision CPU reference: **37/37 pass** (sgemm NN/NT/TN/TT from 1×1 up to 1024³, hgemm, bf16→f32 `gemm_ex`, sgemv, strsm) ([log](logs/rocblas-smoke-gfx1201.txt), [test](tools/rocblas-smoke.cpp)). The rocBLAS test clients still need the patched clang below |
-| hipBLAS | ✅ builds against our rocBLAS; ⏳ not tested yet |
-| clang 22.1.8 with bf16 + `_Float16` fixes | ✅ built; ⏳ verification pending (bf16 rounding on host and GPU, the [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) reproducer) |
+| hipBLAS 3.2 | ✅ builds against our rocBLAS, clients included. `hipblas-test` on the R9700, GEMM/GEMV/TRSM families (plain, batched, strided, `_ex`; `known_bug` cases excluded as upstream does): **8,088 tests passed, 0 failed** |
+| clang 22.1.8 with bf16 + `_Float16` fixes | ✅ verified. LLVM PowerPC CodeGen tests 1,986 run, 0 failed; clang PowerPC/HIP/`_Float16` tests 213 run, 0 failed. The [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) reproducer crashes stock clang-22 and compiles with ours. float→bf16 checked on **all 2³² float bit patterns** and 1.8M double cases, on the CPU and on gfx1201: every non-NaN value rounds to nearest even, bit for bit (see note below) |
 | hipBLASLt | ⏳ not started |
 
 ## Patches
@@ -101,7 +101,8 @@ The rocBLAS **library** builds with Debian's stock clang-22. Two compiler proble
 - The fence mapping has now run under HIP dispatch stress, in both ring modes, with no failures. Patch 0003 (intercept queue) is not on the path plain HIP uses, so it is compile-tested only.
 - Not run on purpose: device printf, hostcall and host-memory atomics, because the root port has no PCIe atomics and a wedged GPU on a remote box can't be power-cycled by us.
 - On aarch64, 0001 compiles only in principle. We have not built or tested it there.
-- The patched clang (0002, 0003) is built but its verification runs are still pending; the 37/37 rocBLAS smoke test used **stock** clang.
+- The 37/37 rocBLAS smoke test used **stock** clang; the rocBLAS test clients built with the patched clang have not run yet.
+- bf16 signalling NaNs: on the CPU, 126 signalling-NaN inputs whose low 16 bits are zero come back unquieted (0x7f81 instead of 0x7fc1). This is compiler-rt's `__truncsfbf2` fast path, not our lowering; x86 without AVX512BF16 calls the same routine. The GPU quiets them. All other values match.
 - Still open in libhsakmt: `bind_mem_to_numa()` in `fmm.c` binds memory to KFD index ×8 on ppc64 and to the raw KFD index elsewhere. This box's 0/8 layout happens to make that right; other layouts break it. It needs the NUMA id from patch 0002, plus a test that does KFD memory allocations.
 
 ## Reproduce
