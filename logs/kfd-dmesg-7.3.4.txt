@@ -1,0 +1,14 @@
+# dmesg on Debian trixie-backports kernel 7.3.4+deb13-powerpc64le (Talos II, R9700)
+# KFD/topology lines, then the rocminfo segfaults from Debian's ROCr before patch 0002 (fault address 0x2d8 = the unrelocated vDSO DT_STRTAB)
+[   15.632038] amdgpu: Virtual CRAT table created for CPU
+[   15.632081] amdgpu: Topology: Add CPU node
+[   17.637364] kfd kfd: Allocated 3969056 bytes on gart
+[   17.637381] kfd kfd: Total number of KFD nodes to be created: 1
+[   17.637458] amdgpu: Virtual CRAT table created for GPU
+[   17.637758] amdgpu: Topology: Add GPU node [0x1002:0x7551]
+[   17.637762] kfd kfd: added device 1002:7551
+[  111.665026] rocminfo[1373]: segfault (11) at 2d8 nip 3fffb83b9dd4 lr 3fffb83b9cdc code 1 in libhsa-runtime64.so.1.13.0[19dd4,3fffb83a0000+13b000]
+[  138.499727] rocminfo[1417]: segfault (11) at 2d8 nip 3fffab3c9dd4 lr 3fffab3c9cdc code 1 in libhsa-runtime64.so.1.13.0[19dd4,3fffab3b0000+13b000]
+[  864.890450] rocminfo[5242]: segfault (11) at 2d8 nip 3fff9580cc34 lr 3fff9580cb3c code 1 in libhsa-runtime64.so.1.18.0[11cc34,3fff956f0000+197000]
+[ 1939.968109] rocminfo[11820]: segfault (11) at 2d8 nip 3fffafe18d94 lr 3fffafe18c8c code 1 in libhsa-runtime64.so.1.18.0[118d94,3fffafd00000+19f000]
+[ 2123.928238] props[12664]: segfault (11) at 2d8 nip 3fff8e0d8d94 lr 3fff8e0d8c8c code 1 in libhsa-runtime64.so.1.18.0[118d94,3fff8dfc0000+19f000]

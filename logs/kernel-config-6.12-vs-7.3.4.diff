@@ -1,0 +1,10 @@
+# KFD-relevant kernel config: Debian trixie 6.12.118 (left) vs trixie-backports 7.3.4 (right), ppc64el
+1c1
+< # CONFIG_DEVICE_PRIVATE is not set
+---
+> CONFIG_DEVICE_PRIVATE=y
+6c6,7
+< # CONFIG_HSA_AMD is not set
+---
+> CONFIG_HSA_AMD_SVM=y
+> CONFIG_HSA_AMD=y
