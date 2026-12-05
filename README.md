@@ -50,7 +50,7 @@ Why `sync` and not `eieio` on POWER: the AQL doorbell path stores a packet to no
 **0003: order write-combined ring invalidations before the read-index store (non-x86).**
 In `InterceptQueue`, consumed slots are marked INVALID with release stores, which may go into a write-combined device ring, and then `read_dispatch_id` is published with another release store to cacheable memory. On x86, `X64_ORDER_WC` makes that release emit `sfence`. On POWER a release store is `lwsync` + store, and `lwsync` does not order device-memory stores before a later cacheable store. Only interceptor queues with device-memory rings reach this code. Found by the review panel (Grok), confirmed in source. x86 code is unchanged.
 
-**Review.** The fence mapping was reviewed by four models (Codex, Grok, GLM-5.3, Kimi). All that answered agreed on `sync` at the doorbell and rejected `eieio` there. On the five device-ring header sites, `eieio` was proposed as a faster option and rejected, because `eieio` does not order non-guarded write-combined storage.
+**Review.** The fence mapping was reviewed by three models (Codex, Grok, GLM-5.3; a Kimi review is still pending). All three agreed on `sync` at the doorbell and rejected `eieio` there. On the five device-ring header sites, `eieio` was proposed as a faster option and rejected, because `eieio` does not order non-guarded write-combined storage.
 
 ### `workarounds/` (not for upstream)
 
