@@ -1,0 +1,36 @@
+From 1045c58db6eb859a719fd1558644031aa258ece2 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 11:57:04 -0600
+Subject: [PATCH] rocr: order WC ring invalidations before read_dispatch_id
+ store on non-x86 (intercept queue)
+
+---
+ .../hsa-runtime/core/runtime/intercept_queue.cpp     | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/intercept_queue.cpp b/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
+index 4be82b3..c89f118 100644
+--- a/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
++++ b/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
+@@ -432,6 +432,18 @@ void InterceptQueue::StoreRelaxed(hsa_signal_value_t value) {
+ 
+   next_packet_ = i;
+   Cursor.queue = nullptr;
++#if !defined(ROCR_ARCH_X86)
++  // The invalidating header stores above may target a write-combined device
++  // ring. On x86, the release store below already emits sfence (X64_ORDER_WC
++  // in atomic_helpers.h). Elsewhere a release store is only a cacheable
++  // barrier (lwsync on POWER, dmb ish on arm64), which does not order device
++  // memory stores before a later cacheable store. Without this, another agent
++  // could observe the new read index and reuse a slot before its INVALID
++  // header lands.
++  if (IsDeviceMemRingBuf() && needsPcieOrdering()) {
++    ::rocr::arch::DeviceStoreFence();
++  }
++#endif
+   atomic::Store(&amd_queue_.read_dispatch_id, next_packet_, std::memory_order_release);
+ }
+ 
+-- 
+2.47.3
+
