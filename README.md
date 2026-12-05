@@ -1,0 +1,91 @@
+# rocm-ppc64le
+
+Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sending the fixes upstream so distributions (Debian first) can ship ROCm on ppc64el.
+
+**Thanks to [Raptor Computing Systems](https://www.raptorcs.com) for the hardware loan and [Integricloud](https://www.integricloud.com) for hosting**, and to Timothy Pearson for making it happen. ([Original offer](https://github.com/Scottcjn/amd-rocm-power8-patches/issues/10))
+
+## Hardware
+
+| | |
+|---|---|
+| System | Raptor Talos II, fully open firmware |
+| CPU | 2× POWER9, 8 cores each, 64 threads (SMT4) |
+| GPU | AMD Radeon AI PRO R9700 (Navi 48, **gfx1201**, RDNA4, 32 GB) |
+| OS | Debian 13 (trixie), 4 KiB pages |
+
+## Status (2026-12-05)
+
+| Layer | Status |
+|---|---|
+| `amdgpu` kernel driver | ✅ loads; 32 GB VRAM visible; resizable BAR at 32 GB; PCIe 64-bit AtomicOps supported |
+| Vulkan (Mesa RADV) + llama.cpp | ✅ Qwen3-8B Q4_K_M: **~1,811 tok/s** prompt (pp512), **~97 tok/s** generation (tg128) |
+| KFD (`/dev/kfd`) | ✅ on Debian's **trixie-backports 7.3.4** kernel. ❌ not on trixie's 6.12 kernel, which ships `# CONFIG_HSA_AMD is not set` |
+| KFD topology | ✅ GPU node with `gfx_target_version 120001`, matching GPU↔CPU IO links ([log](logs/kfd-topology-7.3.4.txt)) |
+| ROCr runtime (rocm-7.2.4, built from source) | ✅ `rocminfo` lists **gfx1201, 64 CUs** with the patches below ([log](logs/rocminfo-rocr-7.2.4-gfx1201.txt)) |
+| HIP (clr) | ⏳ next |
+| llama.cpp HIP, token-for-token against the CPU | ⏳ planned before any math library work |
+| POWER8 VSX/MASS llama.cpp kernels on POWER9 | ⏳ planned: our [POWER8 patches](https://github.com/Scottcjn/llama-cpp-power8) re-tested and tuned on POWER9 |
+| rocBLAS / hipBLASLt | ⏳ known blockers: Tensile's hard-coded x86 offload triple and the clang PowerPC crash [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) |
+
+## Patches
+
+### `patches/rocr-runtime/` (intended for upstream)
+
+**0001: `cpu_arch.h`, intent-named CPU primitives.**
+ROCr calls x86-only intrinsics (`_mm_pause`, `_mm_sfence`, `_mm_mfence`, `_mm_clflush`) with no guard, so it does not build on ppc64le or aarch64. Rather than add `#ifdef` blocks at nine call sites, this adds one header with helpers named for what each call site needs. Each helper maps to what the Linux kernel uses for the same job:
+
+| helper | x86-64 | AArch64 | POWER |
+|---|---|---|---|
+| `CpuRelax()` | `pause` | `yield` | `or 27,27,27` |
+| `DeviceStoreFence()` | `sfence` | `dsb st` | **`sync`** |
+| `DeviceFullFence()` | `mfence` | `dsb sy` | `sync` |
+| `FlushCacheLine(p)` | `clflush` | `dc civac` | `dcbf` |
+| `FlushCacheDone()` | none (x86 behaviour unchanged) | `dsb sy` | `sync` |
+
+Why `sync` and not `eieio` on POWER: the AQL doorbell path stores a packet to normal cacheable memory, then stores the doorbell to an uncached device mapping. `eieio` and `lwsync` only order stores *within* one of those two memory domains, not across them. That is why the Linux kernel's `wmb()` is `sync` on POWER.
+
+**0002: skip the vDSO by its `linux-vdso` prefix.**
+`hsa_init()` segfaults on POWER. When ROCr scans loaded libraries for tool plugins, it skips the vDSO by searching for `"vdso.so"`. On ppc64 and s390x the vDSO is named `linux-vdso64.so.1`, so it is not skipped. The vDSO's dynamic section is never relocated, so `DT_STRTAB` stays a raw offset (`0x2d8` here), and ROCr dereferences it as a pointer. [`tools/vdso-strtab-probe.c`](tools/vdso-strtab-probe.c) shows this on any machine.
+
+### `workarounds/` (not for upstream)
+
+`rocr-drop-gfx950-for-clang19.patch`: Debian's clang-19 does not know gfx950 or gfx1153, so ROCr's built-in GPU kernels are built without those two targets. This is only needed when building with an older system clang.
+
+## Not yet verified (read this before relying on the patches)
+
+- The fence mapping **compiles and `rocminfo` runs**, but `rocminfo` does not submit work to the GPU, so the doorbell and packet fences have **not yet been exercised under load**. HIP kernel dispatch is the real test, and that is next.
+- On aarch64, 0001 compiles only in principle. We have not built or tested it there.
+- Known open POWER issues in libhsakmt:
+  - The CPU vendor check is x86-only. It logs `Failed to get Processor Vendor. Setting to GenuineIntel`, and the CPU agent names come out blank.
+  - libhsakmt assumes KFD node *N* is Linux NUMA node *N*. POWER numbers its NUMA nodes 0 and 8.
+
+## Reproduce
+
+```sh
+# kernel with KFD (Debian trixie)
+echo "deb http://deb.debian.org/debian trixie-backports main non-free-firmware" > /etc/apt/sources.list.d/backports.list
+apt update && apt install -t trixie-backports linux-image-powerpc64le linux-headers-powerpc64le firmware-amd-graphics libelf-dev
+apt install cmake ninja-build libdrm-dev libnuma-dev xxd clang-19 lld-19 llvm-19-dev libclang-19-dev
+# reboot into the 7.3.x kernel, check /dev/kfd exists
+
+git clone --depth 1 --branch rocm-7.2.4 --filter=blob:none --sparse https://github.com/ROCm/rocm-systems
+cd rocm-systems && git sparse-checkout set projects/rocr-runtime projects/rocminfo
+git am /path/to/rocm-ppc64le/patches/rocr-runtime/*.patch /path/to/rocm-ppc64le/workarounds/*.patch
+cd projects/rocr-runtime
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/rocm-src \
+  -DLLVM_DIR=/usr/lib/llvm-19/lib/cmake/llvm -DClang_DIR=/usr/lib/llvm-19/lib/cmake/clang \
+  -DTARGET_DEVICES="gfx900;gfx906;gfx908;gfx90a;gfx942;gfx1030;gfx1100;gfx1101;gfx1102;gfx1200;gfx1201"
+cmake --build build && cmake --install build
+cd ../rocminfo && cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/rocm-src && cmake --build build
+LD_LIBRARY_PATH=/opt/rocm-src/lib ./build/rocminfo
+```
+
+## Prior work we build on
+
+- **Thomas Fitzsimmons (fitzsim)** ran HIP and llama.cpp on a Talos II with an R9700 in January 2026 and documented the KFD VCRAT problem. On the 7.3.4 kernel we did not need that patch, but his write-up is why we knew where to look.
+- **Debian ROCm team** (Christian Kastner, Cordell Bloor and others) carries ppc64el patches for `_mm_pause`, memory barriers and endian detection, marked "not forwarded / needs an expert". 0001 aims to settle those upstream in one place, and covers the doorbell site added since.
+- **AMD**: ROCm on ppc64le is tracked in [TheRock#5518](https://github.com/ROCm/TheRock/issues/5518). Its planning RFC notes there is no ppc64le GPU test hardware, and this box can help with that.
+
+## License
+
+Patches to ROCm components are offered under each component's own license (ROCr: NCSA). Everything else in this repository is MIT ([LICENSE](LICENSE)).

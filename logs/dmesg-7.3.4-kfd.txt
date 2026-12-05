@@ -1,0 +1,91 @@
+[    9.350313] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[    9.603791] Unsupported value for CONFIG_DRM_PANIC_SCREEN ('qr_code'), falling back to 'user'...
+[    9.604573] systemd[1]: modprobe@drm.service: Deactivated successfully.
+[    9.605373] systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+[   11.145696] ast 0005:02:00.0: [drm] Using analog VGA
+[   11.145890] ast 0005:02:00.0: [drm] Registered 1 planes with drm panic
+[   11.162591] [drm] Initialized ast 0.1.0 for 0005:02:00.0 on minor 0
+[   11.195953] ast 0005:02:00.0: [drm] fb0: astdrmfb frame buffer device
+[   15.632019] amdgpu: DSDT table not found for OEM information
+[   15.632033] amdgpu: IO link not available for non x86 platforms
+[   15.632036] amdgpu: IO link not available for non x86 platforms
+[   15.632038] amdgpu: Virtual CRAT table created for CPU
+[   15.632081] amdgpu: Topology: Add CPU node
+[   15.633047] amdgpu 0000:03:00.0: enabling device (0140 -> 0142)
+[   15.633059] amdgpu 0000:03:00.0: initializing kernel modesetting (IP DISCOVERY 0x1002:0x7551 0x1458:0x242F 0xC0).
+[   15.633081] amdgpu 0000:03:00.0: register mmio base: 0x00000000
+[   15.633084] amdgpu 0000:03:00.0: register mmio size: 524288
+[   15.638536] amdgpu 0000:03:00.0: detected ip block number 0 <common_v1_0_0> (soc24_common)
+[   15.638541] amdgpu 0000:03:00.0: detected ip block number 1 <gmc_v12_0_0> (gmc_v12_0)
+[   15.638546] amdgpu 0000:03:00.0: detected ip block number 2 <ih_v7_0_0> (ih_v7_0)
+[   15.638551] amdgpu 0000:03:00.0: detected ip block number 3 <psp_v14_0_0> (psp)
+[   15.638556] amdgpu 0000:03:00.0: detected ip block number 4 <smu_v14_0_0> (smu)
+[   15.638561] amdgpu 0000:03:00.0: detected ip block number 5 <dce_v1_0_0> (dm)
+[   15.638565] amdgpu 0000:03:00.0: detected ip block number 6 <gfx_v12_0_0> (gfx_v12_0)
+[   15.638570] amdgpu 0000:03:00.0: detected ip block number 7 <sdma_v7_0_0> (sdma_v7_0)
+[   15.638574] amdgpu 0000:03:00.0: detected ip block number 8 <vcn_v5_0_0> (vcn_v5_0_0)
+[   15.638578] amdgpu 0000:03:00.0: detected ip block number 9 <jpeg_v5_0_0> (jpeg_v5_0_0)
+[   15.638583] amdgpu 0000:03:00.0: detected ip block number 10 <mes_v12_0_0> (mes_v12_0)
+[   15.657576] amdgpu 0000:03:00.0: Fetched VBIOS from ROM BAR
+[   15.657583] amdgpu 0000:03:00.0: [drm] ATOM BIOS: 113-R9700AI-F1, build: 00153259, ver: 023.008.000.068.000001, 2025/06/04
+[   17.243448] amdgpu 0000:03:00.0: Trusted Memory Zone (TMZ) feature not supported
+[   17.243463] amdgpu 0000:03:00.0: PCIE atomic ops is not supported
+[   17.243473] amdgpu 0000:03:00.0: GPU posting now...
+[   17.243507] amdgpu 0000:03:00.0: MEM ECC is active.
+[   17.243509] amdgpu 0000:03:00.0: SRAM ECC is not presented.
+[   17.243528] amdgpu 0000:03:00.0: RAS INFO: ras initialized successfully, hardware ability[101] ras_mask[101]
+[   17.243538] amdgpu 0000:03:00.0: vm size is 262144 GB, 4 levels, block size is 9-bit, fragment size is 9-bit
+[   17.243590] amdgpu 0000:03:00.0: BAR 0 [mem 0x6000000000000-0x600000fffffff 64bit pref]: releasing
+[   17.243595] amdgpu 0000:03:00.0: BAR 2 [mem 0x6000010000000-0x60000101fffff 64bit pref]: releasing
+[   17.243651] amdgpu 0000:03:00.0: BAR 0 [mem 0x6000000000000-0x60007ffffffff 64bit pref]: assigned
+[   17.243658] amdgpu 0000:03:00.0: BAR 2 [mem 0x6000800000000-0x60008001fffff 64bit pref]: assigned
+[   17.243705] amdgpu 0000:03:00.0: VRAM: 32624M 0x0000008000000000 - 0x00000087F6FFFFFF (32624M used)
+[   17.243709] amdgpu 0000:03:00.0: GART: 512M 0x0000000000000000 - 0x000000001FFFFFFF
+[   17.243712] amdgpu 0000:03:00.0: [drm] Detected VRAM RAM=32624M, BAR=32768M
+[   17.243715] amdgpu 0000:03:00.0: [drm] RAM width 256bits GDDR6
+[   17.243718] amdgpu 0000:03:00.0: iommu: 64-bit OK but direct DMA is limited by 0
+[   17.243720] amdgpu 0000:03:00.0: dma_iommu_get_required_mask: returning bypass mask 0xfffffffffffffff
+[   17.254798] amdgpu 0000:03:00.0:  32624M of VRAM memory ready
+[   17.254805] amdgpu 0000:03:00.0:  15855M of GTT memory ready.
+[   17.254852] amdgpu 0000:03:00.0: [drm] GART: num cpu pages 131072, num gpu pages 131072
+[   17.255203] amdgpu 0000:03:00.0: [drm] PCIE GART of 512M enabled (table at 0x00000087D6B00000).
+[   17.256504] amdgpu 0000:03:00.0: [drm] Loading DMUB firmware via PSP: version=0x0A004B00
+[   17.308248] amdgpu 0000:03:00.0: [VCN instance 0] Found VCN firmware Version ENC: 1.12 DEC: 9 VEP: 0 Revision: 26
+[   17.308418] amdgpu 0000:03:00.0: MES: vmid_mask_mmhub 0x0000ff00, vmid_mask_gfxhub 0x0000ff00
+[   17.308421] amdgpu 0000:03:00.0: MES: gfx_hqd_mask 0x000000fe, compute_hqd_mask 0x0000000c, sdma_hqd_mask 0x000000fc
+[   17.542521] amdgpu 0000:03:00.0: GECC is disabled, set amdgpu_ras_enable=1 to enable GECC in next boot cycle if needed
+[   17.548775] amdgpu 0000:03:00.0: RAP: optional rap ta ucode is not available
+[   17.548779] amdgpu 0000:03:00.0: SECUREDISPLAY: optional securedisplay ta ucode is not available
+[   17.548922] amdgpu 0000:03:00.0: smu driver if version = 0x0000002e, smu fw if version = 0x00000033, smu fw program = 0, smu fw version = 0x00685000 (104.80.0)
+[   17.580126] amdgpu 0000:03:00.0: SMU is initialized successfully!
+[   17.581074] amdgpu 0000:03:00.0: [drm] Display Core v3.2.392 initialized on DCN 4.0.1
+[   17.581078] amdgpu 0000:03:00.0: [drm] DP-HDMI FRL PCON supported
+[   17.585529] amdgpu 0000:03:00.0: [drm] DMUB hardware initialized: version=0x0A004B00
+[   17.605158] snd_hda_intel 0000:03:00.1: bound 0000:03:00.0 (ops amdgpu_dm_audio_component_bind_ops [amdgpu])
+[   17.607635] amdgpu 0000:03:00.0: [drm] DP-1: PSR support 0, DC PSR ver -1, sink PSR ver 0 DPCD caps 0x0 su_y_granularity 0
+[   17.607791] amdgpu 0000:03:00.0: [drm] DP-2: PSR support 0, DC PSR ver -1, sink PSR ver 0 DPCD caps 0x0 su_y_granularity 0
+[   17.608002] amdgpu 0000:03:00.0: [drm] DP-3: PSR support 0, DC PSR ver -1, sink PSR ver 0 DPCD caps 0x0 su_y_granularity 0
+[   17.608063] amdgpu 0000:03:00.0: [drm] HDMI-A-1: PSR support 0, DC PSR ver -1, sink PSR ver 0 DPCD caps 0x0 su_y_granularity 0
+[   17.612889] amdgpu 0000:03:00.0: program CP_MES_CNTL : 0x4000000
+[   17.612895] amdgpu 0000:03:00.0: program CP_MES_CNTL : 0xc000000
+[   17.637364] kfd kfd: Allocated 3969056 bytes on gart
+[   17.637381] kfd kfd: Total number of KFD nodes to be created: 1
+[   17.637458] amdgpu: Virtual CRAT table created for GPU
+[   17.637758] amdgpu: Topology: Add GPU node [0x1002:0x7551]
+[   17.637762] kfd kfd: added device 1002:7551
+[   17.637772] amdgpu 0000:03:00.0: SE 4, SH per SE 2, CU per SH 8, active_cu_number 64
+[   17.637778] amdgpu 0000:03:00.0: ring gfx_0.0.0 uses VM inv eng 0 on hub 0
+[   17.637781] amdgpu 0000:03:00.0: ring comp_1.0.0 uses VM inv eng 1 on hub 0
+[   17.637783] amdgpu 0000:03:00.0: ring comp_1.1.0 uses VM inv eng 4 on hub 0
+[   17.637786] amdgpu 0000:03:00.0: ring comp_1.0.1 uses VM inv eng 7 on hub 0
+[   17.637788] amdgpu 0000:03:00.0: ring comp_1.1.1 uses VM inv eng 8 on hub 0
+[   17.637790] amdgpu 0000:03:00.0: ring sdma0 uses VM inv eng 9 on hub 0
+[   17.637793] amdgpu 0000:03:00.0: ring sdma1 uses VM inv eng 10 on hub 0
+[   17.637795] amdgpu 0000:03:00.0: ring vcn_unified_0 uses VM inv eng 0 on hub 8
+[   17.637797] amdgpu 0000:03:00.0: ring jpeg_dec uses VM inv eng 1 on hub 8
+[   17.740371] amdgpu: HMM registered 32624MB device memory
+[   17.743516] amdgpu 0000:03:00.0: Using BACO for runtime pm
+[   17.744331] amdgpu 0000:03:00.0: [drm] Registered 4 planes with drm panic
+[   17.744336] [drm] Initialized amdgpu 3.64.0 for 0000:03:00.0 on minor 1
+[   17.757290] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[   17.757316] [drm] pre_validate_dsc:1797 MST_DSC dsc precompute is not needed

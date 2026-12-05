@@ -1,0 +1,29 @@
+From ec8c0f8a3886eda3ccf45f186f2ec357d65aa961 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 11:24:40 -0600
+Subject: [PATCH 3/3] rocr: skip vDSO by linux-vdso prefix (ppc64/s390x name it
+ linux-vdso64.so.1) - fixes hsa_init segfault
+
+---
+ .../runtime/hsa-runtime/core/util/lnx/os_linux.cpp           | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/projects/rocr-runtime/runtime/hsa-runtime/core/util/lnx/os_linux.cpp b/projects/rocr-runtime/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
+index 63d1221..093187c 100644
+--- a/projects/rocr-runtime/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
++++ b/projects/rocr-runtime/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
+@@ -326,7 +326,10 @@ static int callback(struct dl_phdr_info* info, size_t size, void* data) {
+    */
+ 
+   if ((info) && (info->dlpi_name[0] != '\0')) {
+-    if (std::string(info->dlpi_name).find("vdso.so") != std::string::npos) return 0;
++    // The vDSO is named linux-vdso.so.1 on x86-64/arm64 but linux-vdso64.so.1 on
++    // ppc64/s390x (linux-vdso32.so.1 on 32-bit). Its dynamic section is never
++    // relocated by ld.so, so DT_STRTAB is a raw offset; dereferencing it crashes.
++    if (std::string(info->dlpi_name).find("linux-vdso") != std::string::npos) return 0;
+ 
+     /*
+      * Iterate through the program headers of the loaded lib and check for PT_DYNAMIC program
+-- 
+2.47.3
+

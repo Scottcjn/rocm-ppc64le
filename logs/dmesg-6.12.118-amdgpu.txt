@@ -1,0 +1,126 @@
+[    8.825618] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[    9.120792] systemd[1]: modprobe@drm.service: Deactivated successfully.
+[    9.121041] systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+[   11.445281] ast 0005:02:00.0: [drm] Using analog VGA
+[   11.445285] ast 0005:02:00.0: [drm] dram MCLK=800 Mhz type=7 bus_width=16
+[   11.445571] [drm] Initialized ast 0.1.0 for 0005:02:00.0 on minor 0
+[   11.491890] ast 0005:02:00.0: [drm] fb0: astdrmfb frame buffer device
+[   13.903838] amdgpu 0000:03:00.0: enabling device (0140 -> 0142)
+[   13.903856] [drm] initializing kernel modesetting (IP DISCOVERY 0x1002:0x7551 0x1458:0x242F 0xC0).
+[   13.903883] [drm] register mmio base: 0x00000000
+[   13.903886] [drm] register mmio size: 524288
+[   13.908978] [drm] add ip block number 0 <soc24_common>
+[   13.908982] [drm] add ip block number 1 <gmc_v12_0>
+[   13.908986] [drm] add ip block number 2 <ih_v7_0>
+[   13.908988] [drm] add ip block number 3 <psp>
+[   13.908991] [drm] add ip block number 4 <smu>
+[   13.908994] [drm] add ip block number 5 <dm>
+[   13.908997] [drm] add ip block number 6 <gfx_v12_0>
+[   13.909000] [drm] add ip block number 7 <sdma_v7_0>
+[   13.909003] [drm] add ip block number 8 <vcn_v5_0_0>
+[   13.909006] [drm] add ip block number 9 <jpeg_v5_0_0>
+[   13.909009] [drm] add ip block number 10 <mes_v12_0>
+[   13.928630] amdgpu 0000:03:00.0: amdgpu: Fetched VBIOS from ROM BAR
+[   13.928636] amdgpu: ATOM BIOS: 113-R9700AI-F1
+[   14.685138] amdgpu 0000:03:00.0: amdgpu: Trusted Memory Zone (TMZ) feature not supported
+[   14.685154] amdgpu 0000:03:00.0: amdgpu: PCIE atomic ops is not supported
+[   14.685166] [drm] GPU posting now...
+[   14.685222] [drm] vm size is 262144 GB, 4 levels, block size is 9-bit, fragment size is 9-bit
+[   14.685278] amdgpu 0000:03:00.0: BAR 2 [mem 0x6000010000000-0x60000101fffff 64bit pref]: releasing
+[   14.685284] amdgpu 0000:03:00.0: BAR 0 [mem 0x6000000000000-0x600000fffffff 64bit pref]: releasing
+[   14.685312] amdgpu 0000:03:00.0: BAR 0 [mem size 0x10000000 64bit pref]: releasing
+[   14.685316] amdgpu 0000:03:00.0: BAR 2 [mem size 0x00200000 64bit pref]: releasing
+[   14.685359] amdgpu 0000:03:00.0: BAR 0 [mem 0x6000000000000-0x60007ffffffff 64bit pref]: assigned
+[   14.685370] amdgpu 0000:03:00.0: BAR 2 [mem 0x6000800000000-0x60008001fffff 64bit pref]: assigned
+[   14.685445] amdgpu 0000:03:00.0: amdgpu: VRAM: 32624M 0x0000008000000000 - 0x00000087F6FFFFFF (32624M used)
+[   14.685451] amdgpu 0000:03:00.0: amdgpu: GART: 512M 0x0000000000000000 - 0x000000001FFFFFFF
+[   14.685456] [drm] Detected VRAM RAM=32624M, BAR=32768M
+[   14.685459] [drm] RAM width 256bits GDDR6
+[   14.685463] amdgpu 0000:03:00.0: dma_iommu_get_required_mask: returning bypass mask 0xfffffffffffffff
+[   14.686781] [drm] amdgpu: 32624M of VRAM memory ready
+[   14.686785] [drm] amdgpu: 15855M of GTT memory ready.
+[   14.686816] [drm] GART: num cpu pages 131072, num gpu pages 131072
+[   14.687092] amdgpu 0000:03:00.0: amdgpu: PCIE GART of 512M enabled (table at 0x00000087D6B00000).
+[   14.688189] [drm] Loading DMUB firmware via PSP: version=0x00010300
+[   14.739089] [drm] Found VCN firmware Version ENC: 1.7 DEC: 9 VEP: 0 Revision: 19
+[   14.966931] amdgpu 0000:03:00.0: amdgpu: GECC is disabled
+[   14.971696] amdgpu 0000:03:00.0: amdgpu: RAP: optional rap ta ucode is not available
+[   14.971701] amdgpu 0000:03:00.0: amdgpu: SECUREDISPLAY: securedisplay ta ucode is not available
+[   14.971730] amdgpu 0000:03:00.0: amdgpu: smu driver if version = 0x0000002e, smu fw if version = 0x00000032, smu fw program = 0, smu fw version = 0x00684400 (104.68.0)
+[   15.003327] amdgpu 0000:03:00.0: amdgpu: SMU is initialized successfully!
+[   15.004433] [drm] Display Core v3.2.301 initialized on DCN 4.0.1
+[   15.004437] [drm] DP-HDMI FRL PCON supported
+[   15.008156] [drm] DMUB hardware initialized: version=0x00010300
+[   15.031260] snd_hda_intel 0000:03:00.1: bound 0000:03:00.0 (ops amdgpu_dm_audio_component_bind_ops [amdgpu])
+[   15.064953] amdgpu 0000:03:00.0: amdgpu: SE 4, SH per SE 2, CU per SH 8, active_cu_number 64
+[   15.064963] amdgpu 0000:03:00.0: amdgpu: ring gfx_0.0.0 uses VM inv eng 0 on hub 0
+[   15.064968] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.0 uses VM inv eng 1 on hub 0
+[   15.064972] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.0 uses VM inv eng 4 on hub 0
+[   15.064976] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.1 uses VM inv eng 7 on hub 0
+[   15.064980] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.1 uses VM inv eng 8 on hub 0
+[   15.064984] amdgpu 0000:03:00.0: amdgpu: ring sdma0 uses VM inv eng 9 on hub 0
+[   15.064987] amdgpu 0000:03:00.0: amdgpu: ring sdma1 uses VM inv eng 10 on hub 0
+[   15.064991] amdgpu 0000:03:00.0: amdgpu: ring vcn_unified_0 uses VM inv eng 0 on hub 8
+[   15.064995] amdgpu 0000:03:00.0: amdgpu: ring jpeg_dec uses VM inv eng 1 on hub 8
+[   15.072138] [drm] ring gfx_1.1.1 was added
+[   15.072396] [drm] ring compute_1.2.2 was added
+[   15.072649] [drm] ring sdma_1.3.3 was added
+[   15.073838] [drm] ring gfx_1.1.1 ib test pass
+[   15.075064] [drm] ring compute_1.2.2 ib test pass
+[   15.076346] [drm] ring sdma_1.3.3 ib test pass
+[   15.081997] amdgpu 0000:03:00.0: amdgpu: Using BACO for runtime pm
+[   15.088689] [drm] Initialized amdgpu 3.61.0 for 0000:03:00.0 on minor 1
+[   15.107153] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[   15.107184] [drm] pre_validate_dsc:1629 MST_DSC dsc precompute is not needed
+[ 2804.591875] amdgpu 0000:03:00.0: amdgpu: PCIE GART of 512M enabled (table at 0x00000087D6B00000).
+[ 2804.591930] amdgpu 0000:03:00.0: amdgpu: PSP is resuming...
+[ 2804.789225] amdgpu 0000:03:00.0: amdgpu: GECC is disabled
+[ 2804.794032] amdgpu 0000:03:00.0: amdgpu: RAP: optional rap ta ucode is not available
+[ 2804.794037] amdgpu 0000:03:00.0: amdgpu: SECUREDISPLAY: securedisplay ta ucode is not available
+[ 2804.794041] amdgpu 0000:03:00.0: amdgpu: SMU is resuming...
+[ 2804.794048] amdgpu 0000:03:00.0: amdgpu: smu driver if version = 0x0000002e, smu fw if version = 0x00000032, smu fw program = 0, smu fw version = 0x00684400 (104.68.0)
+[ 2804.823301] amdgpu 0000:03:00.0: amdgpu: SMU is resumed successfully!
+[ 2804.832497] [drm] DMUB hardware initialized: version=0x00010300
+[ 2804.839866] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[ 2804.839874] amdgpu 0000:03:00.0: amdgpu: ring gfx_0.0.0 uses VM inv eng 0 on hub 0
+[ 2804.839878] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.0 uses VM inv eng 1 on hub 0
+[ 2804.839881] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.0 uses VM inv eng 4 on hub 0
+[ 2804.839884] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.1 uses VM inv eng 7 on hub 0
+[ 2804.839887] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.1 uses VM inv eng 8 on hub 0
+[ 2804.839890] amdgpu 0000:03:00.0: amdgpu: ring sdma0 uses VM inv eng 9 on hub 0
+[ 2804.839893] amdgpu 0000:03:00.0: amdgpu: ring sdma1 uses VM inv eng 10 on hub 0
+[ 2804.839896] amdgpu 0000:03:00.0: amdgpu: ring vcn_unified_0 uses VM inv eng 0 on hub 8
+[ 2804.839900] amdgpu 0000:03:00.0: amdgpu: ring jpeg_dec uses VM inv eng 1 on hub 8
+[ 2804.846770] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[ 2804.847507] [drm] ring gfx_3.1.1 was added
+[ 2804.847764] [drm] ring compute_3.2.2 was added
+[ 2804.847996] [drm] ring sdma_3.3.3 was added
+[ 2804.848053] [drm] ring gfx_3.1.1 ib test pass
+[ 2804.848113] [drm] ring compute_3.2.2 ib test pass
+[ 2804.848170] [drm] ring sdma_3.3.3 ib test pass
+[ 3727.520977] amdgpu 0000:03:00.0: amdgpu: PCIE GART of 512M enabled (table at 0x00000087D6B00000).
+[ 3727.521030] amdgpu 0000:03:00.0: amdgpu: PSP is resuming...
+[ 3727.718390] amdgpu 0000:03:00.0: amdgpu: GECC is disabled
+[ 3727.723190] amdgpu 0000:03:00.0: amdgpu: RAP: optional rap ta ucode is not available
+[ 3727.723195] amdgpu 0000:03:00.0: amdgpu: SECUREDISPLAY: securedisplay ta ucode is not available
+[ 3727.723200] amdgpu 0000:03:00.0: amdgpu: SMU is resuming...
+[ 3727.723207] amdgpu 0000:03:00.0: amdgpu: smu driver if version = 0x0000002e, smu fw if version = 0x00000032, smu fw program = 0, smu fw version = 0x00684400 (104.68.0)
+[ 3727.752435] amdgpu 0000:03:00.0: amdgpu: SMU is resumed successfully!
+[ 3727.761588] [drm] DMUB hardware initialized: version=0x00010300
+[ 3727.768931] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[ 3727.768938] amdgpu 0000:03:00.0: amdgpu: ring gfx_0.0.0 uses VM inv eng 0 on hub 0
+[ 3727.768941] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.0 uses VM inv eng 1 on hub 0
+[ 3727.768945] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.0 uses VM inv eng 4 on hub 0
+[ 3727.768948] amdgpu 0000:03:00.0: amdgpu: ring comp_1.0.1 uses VM inv eng 7 on hub 0
+[ 3727.768951] amdgpu 0000:03:00.0: amdgpu: ring comp_1.1.1 uses VM inv eng 8 on hub 0
+[ 3727.768953] amdgpu 0000:03:00.0: amdgpu: ring sdma0 uses VM inv eng 9 on hub 0
+[ 3727.768956] amdgpu 0000:03:00.0: amdgpu: ring sdma1 uses VM inv eng 10 on hub 0
+[ 3727.768959] amdgpu 0000:03:00.0: amdgpu: ring vcn_unified_0 uses VM inv eng 0 on hub 8
+[ 3727.768962] amdgpu 0000:03:00.0: amdgpu: ring jpeg_dec uses VM inv eng 1 on hub 8
+[ 3727.773754] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[ 3727.774521] [drm] ring gfx_5.1.1 was added
+[ 3727.774736] [drm] ring compute_5.2.2 was added
+[ 3727.774952] [drm] ring sdma_5.3.3 was added
+[ 3727.775025] [drm] ring gfx_5.1.1 ib test pass
+[ 3727.775083] [drm] ring compute_5.2.2 ib test pass
+[ 3727.775129] [drm] ring sdma_5.3.3 ib test pass
