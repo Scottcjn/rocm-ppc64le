@@ -17,12 +17,13 @@ Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sen
 
 | Layer | Status |
 |---|---|
-| `amdgpu` kernel driver | ✅ loads; 32 GB VRAM visible; resizable BAR at 32 GB; PCIe 64-bit AtomicOps supported |
+| `amdgpu` kernel driver | ✅ loads; 32 GB VRAM visible; resizable BAR at 32 GB. **No PCIe AtomicOps**: the GPU supports them, but the POWER9 root port does not route them (amdgpu: `PCIE atomic ops is not supported`) |
 | Vulkan (Mesa RADV) + llama.cpp | ✅ Qwen3-8B Q4_K_M: **~1,811 tok/s** prompt (pp512), **~97 tok/s** generation (tg128) |
 | KFD (`/dev/kfd`) | ✅ on Debian's **trixie-backports 7.3.4** kernel. ❌ not on trixie's 6.12 kernel, which ships `# CONFIG_HSA_AMD is not set` |
 | KFD topology | ✅ GPU node with `gfx_target_version 120001`, matching GPU↔CPU IO links ([log](logs/kfd-topology-7.3.4.txt)) |
 | ROCr runtime (rocm-7.2.4, built from source) | ✅ `rocminfo` lists **gfx1201, 64 CUs** with the patches below ([log](logs/rocminfo-rocr-7.2.4-gfx1201.txt)) |
-| HIP (clr) | ⏳ next |
+| HIP (clr 7.2.4, Debian experimental build) on **our** ROCr | ✅ vectorAdd (64M floats) bit-exact; dispatch stress 200k + 4×50k dispatches × 3 rounds with the AQL ring in system memory **and** device memory: 0 mismatches, no hangs; 1 MB–1 GB H2D/D2H round trips 18/18 byte-exact. Debian's own ROCr segfaults in `hsa_init` on ppc64el (the vDSO bug fixed by 0002) |
+| PCIe bandwidth | ⚠️ first look, measured on a heavily loaded box: H2D ~14 GB/s, D2H ~9 GB/s, both directions together no faster than H2D alone. Link trains at 16 GT/s x16 (POWER9's maximum). Not yet root-caused |
 | llama.cpp HIP, token-for-token against the CPU | ⏳ planned before any math library work |
 | POWER8 VSX/MASS llama.cpp kernels on POWER9 | ⏳ planned: our [POWER8 patches](https://github.com/Scottcjn/llama-cpp-power8) re-tested and tuned on POWER9 |
 | rocBLAS / hipBLASLt | ⏳ known blockers: Tensile's hard-coded x86 offload triple and the clang PowerPC crash [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) |
@@ -68,13 +69,23 @@ On POWER9, `rocminfo` showed blank CPU agent names, and libhsakmt logged `Failed
 
 Result: both CPU agents report `POWER9`, the second CPU node gets its cache info, and the GPU agent is unchanged ([diff](logs/rocminfo-libhsakmt-before-after.diff)). Only the POWER9 path ran on hardware; the x86, arm64 and POWER10 parsing was tested against sample `/proc/cpuinfo` files.
 
+### `patches/clr/` (intended for upstream)
+
+**0001: don't pick a CPU NUMA node the GPU has no link to.** KFD reports a GPU link to socket 0 only. With no ACPI topology on POWER, ROCr reports "0 hops" to the other socket, and clr read 0 hops as distance 0, so it chose **the socket the GPU is not attached to**. As a result:
+- `hipHostMalloc` memory always landed on node 8;
+- HIP reported `isLargeBar=0`, though BAR0 covers all 32 GB;
+- HIP reported `hostNativeAtomicSupported=1` on a link with no PCIe atomics, which would turn on hostcall.
+
+The fix skips CPU nodes 0 hops away. After it: socket 0, `isLargeBar=1`, `hostNativeAtomicSupported=0`. All HIP tests were re-run with the fix and pass.
+
 ### `workarounds/` (not for upstream)
 
 `rocr-drop-gfx950-for-clang19.patch`: Debian's clang-19 does not know gfx950 or gfx1153, so ROCr's built-in GPU kernels are built without those two targets. This is only needed when building with an older system clang.
 
 ## Not yet verified (read this before relying on the patches)
 
-- The fence mapping **compiles and `rocminfo` runs**, but `rocminfo` does not submit work to the GPU, so the doorbell and packet fences have **not yet been exercised under load**. HIP kernel dispatch is the real test, and that is next.
+- The fence mapping has now run under HIP dispatch stress, in both ring modes, with no failures. Patch 0003 (intercept queue) is not on the path plain HIP uses, so it is compile-tested only.
+- Not run on purpose: device printf, hostcall and host-memory atomics, because the root port has no PCIe atomics and a wedged GPU on a remote box can't be power-cycled by us.
 - On aarch64, 0001 compiles only in principle. We have not built or tested it there.
 - Still open in libhsakmt: `bind_mem_to_numa()` in `fmm.c` binds memory to KFD index ×8 on ppc64 and to the raw KFD index elsewhere. This box's 0/8 layout happens to make that right; other layouts break it. It needs the NUMA id from patch 0002, plus a test that does KFD memory allocations.
 

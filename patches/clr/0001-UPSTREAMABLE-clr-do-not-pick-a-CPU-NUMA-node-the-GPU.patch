@@ -1,0 +1,50 @@
+From 21d67dc72e9b136369ff1f97b4e1933226c5c069 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 11:51:05 -0600
+Subject: [PATCH] UPSTREAMABLE: clr: do not pick a CPU NUMA node the GPU has no
+ link to
+
+Device::setupCpuAgent() picks the CPU agent with the smallest link distance
+to the GPU. findLinkInfo() reports distance 0 when ROCr returns 0 link hops,
+which is meant for a pool on the GPU itself. For a CPU pool it means there
+is no link at all. On a 2-socket POWER9 (Talos II), KFD only creates the
+GPU<->socket0 io_link (no ACPI CRAT, so no CPU-CPU links and no indirect
+links), so socket1 (NUMA node 8) got distance 0 and was chosen over the
+socket the GPU is attached to. Consequences seen on gfx1201:
+ - hipHostMalloc and runtime staging buffers land on the remote socket;
+ - isLargeBar = 0 although the 32 GB BAR is fully visible (the VRAM pool is
+   NEVER_ALLOWED for the unlinked CPU agent);
+ - pcie_atomics_ = true (hostNativeAtomicSupported = 1) although the
+   GPU->host link reports no 32/64-bit atomics (PHB4 has no AtomicOp
+   completer), which would enable hostcall on a link that cannot do it.
+Skip CPU agents with <= 0 hops.
+---
+ projects/clr/rocclr/device/rocm/rocdevice.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/projects/clr/rocclr/device/rocm/rocdevice.cpp b/projects/clr/rocclr/device/rocm/rocdevice.cpp
+index bd40f8a..8e55508 100644
+--- a/projects/clr/rocclr/device/rocm/rocdevice.cpp
++++ b/projects/clr/rocclr/device/rocm/rocdevice.cpp
+@@ -162,6 +162,18 @@ void Device::setupCpuAgent() {
+   uint32_t index = 0;  // 0 as default
+   auto size = cpu_agents_.size();
+   for (uint32_t i = 0; i < size; i++) {
++    // A CPU memory pool is never local to a GPU agent, so 0 hops cannot mean "same agent" here:
++    // it means ROCr has no link from this GPU to that CPU node. That happens on multi-socket hosts
++    // where KFD only reports the GPU's direct link (no ACPI CRAT CPU-CPU links, e.g. POWER9), and
++    // findLinkInfo() would turn it into distance 0, making the unlinked (remote) socket look
++    // closest. Skip such nodes; index stays 0 if no CPU node has a link.
++    int32_t hops = 0;
++    if ((Hsa::agent_memory_pool_get_info(bkendDevice_, cpu_agents_[i].fine_grain_pool,
++                                         HSA_AMD_AGENT_MEMORY_POOL_INFO_NUM_LINK_HOPS,
++                                         &hops) != HSA_STATUS_SUCCESS) ||
++        (hops <= 0)) {
++      continue;
++    }
+     std::vector<amd::Device::LinkAttrType> link_attrs;
+     link_attrs.push_back(std::make_pair(LinkAttribute::kLinkDistance, 0));
+     if (findLinkInfo(cpu_agents_[i].fine_grain_pool, &link_attrs)) {
+-- 
+2.47.3
+
