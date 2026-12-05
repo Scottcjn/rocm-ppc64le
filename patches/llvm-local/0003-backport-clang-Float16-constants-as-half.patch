@@ -1,0 +1,79 @@
+From 6e08e4b5d2c4703bfde1b27c928116c0c5216364 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 13:28:41 -0600
+Subject: [PATCH] [clang][CodeGen] Emit _Float16 constants as half, not i16, on
+ fp16-intrinsic targets
+
+ConstantEmitter::tryEmitPrivate() lowered every IEEE-half APValue::Float
+to its i16 bit pattern when the target uses the fp16 conversion
+intrinsics and NativeHalfType is off. That is right for __fp16 (storage
+only, ConvertType gives i16) but wrong for _Float16, which ConvertType
+always maps to IR half. When a const _Float16 local is referenced from a
+lambda or an OpenMP region, tryEmitAsConstant() takes this path and the
+result is ill-typed IR, e.g. "fmul contract half %x, i16 15370".
+
+The driver passes -disable-llvm-verifier, so nothing catches it until
+the PowerPC instruction selector crashes in FoldConstantArithmetic
+during type legalization. PowerPC is affected because it keeps the
+default useFP16ConversionIntrinsics() == true and HIP host compiles
+accept _Float16 there through the amdgcn aux target. This is the crash
+reported in llvm/llvm-project#168727 (rocBLAS clients on ppc64el,
+rocblas_init_matrix<_Float16> .omp_outlined).
+
+Only use the i16 form when the destination type is __fp16, matching the
+isHalfType() checks used for the same decision in CGExprScalar.cpp.
+
+On main this code was removed by d2b6f83980 ("clang: Remove
+useFP16ConversionIntrinsics target option", #207212); this is a minimal
+fix for release/22.x.
+---
+ clang/lib/CodeGen/CGExprConstant.cpp          |  5 +++++
+ .../float16-const-capture-ppc64le.hip         | 19 +++++++++++++++++++
+ 2 files changed, 24 insertions(+)
+ create mode 100644 clang/test/CodeGenHIP/float16-const-capture-ppc64le.hip
+
+diff --git a/clang/lib/CodeGen/CGExprConstant.cpp b/clang/lib/CodeGen/CGExprConstant.cpp
+index 0eec4db..5a586d6 100644
+--- a/clang/lib/CodeGen/CGExprConstant.cpp
++++ b/clang/lib/CodeGen/CGExprConstant.cpp
+@@ -2471,7 +2471,12 @@ ConstantEmitter::tryEmitPrivate(const APValue &Value, QualType DestType,
+   }
+   case APValue::Float: {
+     const llvm::APFloat &Init = Value.getFloat();
++    // Only __fp16 is storage-only (lowered to i16) when the target uses the
++    // fp16 conversion intrinsics. _Float16 has the same semantics but is
++    // always converted to IR half (CodeGenTypes::ConvertType), so emitting
++    // its bits as i16 here yields ill-typed IR such as 'fmul half %x, i16 N'.
+     if (&Init.getSemantics() == &llvm::APFloat::IEEEhalf() &&
++        DestType->isHalfType() &&
+         !CGM.getContext().getLangOpts().NativeHalfType &&
+         CGM.getContext().getTargetInfo().useFP16ConversionIntrinsics())
+       return llvm::ConstantInt::get(CGM.getLLVMContext(),
+diff --git a/clang/test/CodeGenHIP/float16-const-capture-ppc64le.hip b/clang/test/CodeGenHIP/float16-const-capture-ppc64le.hip
+new file mode 100644
+index 0000000..e3cc0ac
+--- /dev/null
++++ b/clang/test/CodeGenHIP/float16-const-capture-ppc64le.hip
+@@ -0,0 +1,19 @@
++// REQUIRES: powerpc-registered-target
++// RUN: %clang_cc1 -triple powerpc64le-unknown-linux-gnu -aux-triple amdgcn-amd-amdhsa \
++// RUN:   -x hip -emit-llvm -disable-llvm-passes -o - %s | FileCheck %s
++
++// A const _Float16 local referenced from a lambda (or an OpenMP region) is
++// emitted as a constant. On a host that uses the fp16 conversion intrinsics
++// (PowerPC) the constant used to come out as its i16 bit pattern, producing
++// 'fmul half %x, i16 15370' and a crash in the PowerPC instruction selector
++// (llvm/llvm-project#168727, seen building rocBLAS clients on ppc64el).
++
++// CHECK-LABEL: define {{.*}}@_Z6scale2PDF16_i(
++// CHECK: fmul contract half %{{.*}}, 0xH3C0A
++// CHECK-NOT: i16 15370
++void scale2(_Float16 *A, int n) {
++  const _Float16 m = _Float16(1.01);
++  auto f = [&](int i) { A[i] = A[i] * m; };
++  for (int i = 0; i < n; i++)
++    f(i);
++}
+-- 
+2.47.3
+

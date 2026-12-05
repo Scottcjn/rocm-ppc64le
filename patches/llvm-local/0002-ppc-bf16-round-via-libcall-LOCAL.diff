@@ -1,0 +1,86 @@
+--- a/llvm/lib/Target/PowerPC/PPCISelLowering.cpp
++++ b/llvm/lib/Target/PowerPC/PPCISelLowering.cpp
+@@ -239,18 +239,20 @@
+ 
+   // bf16 is soft-promoted to f32 on all PowerPC targets.
+   // Loads/stores use the integer i16 path (lhz/sth) via TypeSoftPromoteHalf.
+-  // BF16_TO_FP (extend) is done inline via left-shift-16.
+-  // FP_TO_BF16 (truncate) is done via the __truncsfbf2 libcall.
++  // BF16_TO_FP (extend) is done inline via left-shift-16 (exact).
++  // FP_TO_BF16 (truncate) is custom-lowered to the __truncsfbf2 /
++  // __truncdfbf2 / __trunctfbf2 libcalls, which round to nearest even.  The
++  // generic Expand path only shifts right by 16, i.e. it truncates.
+   //
+-  // BF16_TO_FP and FP_TO_BF16 must be explicitly marked Expand so that
+-  // LegalizeDAG expands them to the shift+bitcast / libcall sequences before
+-  // ISel.  Without this they default to Legal and reach ISel with no matching
+-  // .td pattern, causing a "Cannot select" fatal error.
++  // These must not be left Legal: there are no .td patterns for them and ISel
++  // would fail with "Cannot select".
+   for (MVT VT : {MVT::f32, MVT::f64, MVT::f128}) {
+     setLoadExtAction(ISD::EXTLOAD, VT, MVT::bf16, Expand);
+     setTruncStoreAction(VT, MVT::bf16, Expand);
+     setOperationAction(ISD::BF16_TO_FP, VT, Expand);
+-    setOperationAction(ISD::FP_TO_BF16, VT, Expand);
++    setOperationAction(ISD::STRICT_BF16_TO_FP, VT, Expand);
++    setOperationAction(ISD::FP_TO_BF16, VT, Custom);
++    setOperationAction(ISD::STRICT_FP_TO_BF16, VT, Custom);
+   }
+ 
+   if (Subtarget.isISA3_0()) {
+@@ -12628,6 +12630,36 @@
+ 
+ /// LowerOperation - Provide custom lowering hooks for some operations.
+ ///
++// Lower FP_TO_BF16 / STRICT_FP_TO_BF16 to the compiler-rt libcall
++// (__truncsfbf2 etc.), which rounds to nearest even and quiets NaNs.  This is
++// the same approach X86 uses without AVX512BF16.  The libcall returns __bf16,
++// which on PowerPC is passed like a float in an FPR (the bf16 value widened
++// to f32, which is exact), so the bf16 bits are the top 16 bits of that f32.
++SDValue PPCTargetLowering::LowerFP_TO_BF16(SDValue Op,
++                                           SelectionDAG &DAG) const {
++  SDLoc DL(Op);
++  bool IsStrict = Op->isStrictFPOpcode();
++  SDValue Chain = IsStrict ? Op.getOperand(0) : SDValue();
++  SDValue Src = Op.getOperand(IsStrict ? 1 : 0);
++  RTLIB::Libcall LC = RTLIB::getFPROUND(Src.getValueType(), MVT::bf16);
++  if (LC == RTLIB::UNKNOWN_LIBCALL)
++    report_fatal_error("PPC: no libcall for this fp -> bf16 conversion");
++  MakeLibCallOptions CallOptions;
++  std::pair<SDValue, SDValue> Call =
++      makeLibCall(DAG, LC, MVT::f32, Src, CallOptions, DL, Chain);
++  SDValue Res = DAG.getNode(ISD::SRL, DL, MVT::i32,
++                            DAG.getBitcast(MVT::i32, Call.first),
++                            DAG.getShiftAmountConstant(16, MVT::i32, DL));
++  EVT VT = Op.getValueType();
++  if (VT == MVT::bf16)
++    Res = DAG.getBitcast(MVT::bf16, DAG.getNode(ISD::TRUNCATE, DL, MVT::i16, Res));
++  else
++    Res = DAG.getZExtOrTrunc(Res, DL, VT);
++  if (IsStrict)
++    return DAG.getMergeValues({Res, Call.second}, DL);
++  return Res;
++}
++
+ SDValue PPCTargetLowering::LowerOperation(SDValue Op, SelectionDAG &DAG) const {
+   switch (Op.getOpcode()) {
+   default:
+@@ -12702,6 +12734,8 @@
+   case ISD::INSERT_VECTOR_ELT:  return LowerINSERT_VECTOR_ELT(Op, DAG);
+   case ISD::MUL:                return LowerMUL(Op, DAG);
+   case ISD::FP_EXTEND:          return LowerFP_EXTEND(Op, DAG);
++  case ISD::FP_TO_BF16:
++  case ISD::STRICT_FP_TO_BF16:  return LowerFP_TO_BF16(Op, DAG);
+   case ISD::STRICT_FP_ROUND:
+   case ISD::FP_ROUND:
+     return LowerFP_ROUND(Op, DAG);
+--- a/llvm/lib/Target/PowerPC/PPCISelLowering.h
++++ b/llvm/lib/Target/PowerPC/PPCISelLowering.h
+@@ -765,6 +765,7 @@
+     SDValue LowerMUL(SDValue Op, SelectionDAG &DAG) const;
+     SDValue LowerFP_EXTEND(SDValue Op, SelectionDAG &DAG) const;
+     SDValue LowerFP_ROUND(SDValue Op, SelectionDAG &DAG) const;
++    SDValue LowerFP_TO_BF16(SDValue Op, SelectionDAG &DAG) const;
+     SDValue LowerROTL(SDValue Op, SelectionDAG &DAG) const;
+ 
+     SDValue LowerVP_LOAD(SDValue Op, SelectionDAG &DAG) const;

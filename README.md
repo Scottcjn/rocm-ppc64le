@@ -26,7 +26,10 @@ Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sen
 | PCIe bandwidth | ⚠️ first look, measured on a heavily loaded box: H2D ~14 GB/s, D2H ~9 GB/s, both directions together no faster than H2D alone. Link trains at 16 GT/s x16 (POWER9's maximum). Not yet root-caused |
 | llama.cpp HIP, token-for-token against the CPU | ⏳ planned before any math library work |
 | POWER8 VSX/MASS llama.cpp kernels on POWER9 | ⏳ planned: our [POWER8 patches](https://github.com/Scottcjn/llama-cpp-power8) re-tested and tuned on POWER9 |
-| rocBLAS / hipBLASLt | ⏳ known blockers: Tensile's hard-coded x86 offload triple and the clang PowerPC crash [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) |
+| rocBLAS 7.2.4 (library + Tensile kernels for gfx1201) | ✅ **builds on ppc64le** with stock clang-22 plus our Tensile patch. Smoke test on the R9700 against a double-precision CPU reference: **37/37 pass** (sgemm NN/NT/TN/TT from 1×1 up to 1024³, hgemm, bf16→f32 `gemm_ex`, sgemv, strsm) ([log](logs/rocblas-smoke-gfx1201.txt), [test](tools/rocblas-smoke.cpp)). The rocBLAS test clients still need the patched clang below |
+| hipBLAS | ✅ builds against our rocBLAS; ⏳ not tested yet |
+| clang 22.1.8 with bf16 + `_Float16` fixes | ✅ built; ⏳ verification pending (bf16 rounding on host and GPU, the [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) reproducer) |
+| hipBLASLt | ⏳ not started |
 
 ## Patches
 
@@ -78,6 +81,17 @@ Result: both CPU agents report `POWER9`, the second CPU node gets its cache info
 
 The fix skips CPU nodes 0 hops away. After it: socket 0, `isLargeBar=1`, `hostNativeAtomicSupported=0`. All HIP tests were re-run with the fix and pass.
 
+### `patches/rocblas/` (intended for upstream)
+
+**0001: Tensile: take the offload-bundle host triple from the toolchain, not x86_64.** `compressCodeObject()` hard-coded `host-x86_64-unknown-linux-gnu` as the host entry of every compressed code object bundle. The HIP runtime only reads the `hipv4-*` entries, so this is a metadata bug rather than a load failure, but the bundles don't match what clang produces on a ppc64le (or aarch64) build host. The patch asks the ROCm clang Tensile already uses (`-print-target-triple`), once per process, and fails loudly if it can't answer instead of quietly assuming x86_64.
+
+### `patches/llvm-local/` (local builds; see notes before upstreaming)
+
+The rocBLAS **library** builds with Debian's stock clang-22. Two compiler problems remain on ppc64le, and these patches cover them in our local LLVM 22.1.8 build:
+
+- **0002: PowerPC `__bf16` conversions round to nearest even.** clang on ppc64le doesn't support `__bf16` today. AMD's [llvm#208598](https://github.com/llvm/llvm-project/pull/208598) enables it, but its float→bf16 path *truncates* (shift right by 16), which gives wrong bf16 results. This diff applies **on top of #208598** and lowers float→bf16 to the compiler-rt `__truncsfbf2`/`__truncdfbf2` libcalls, the same approach X86 uses without AVX512BF16. It's local until #208598 or its successor lands; then it belongs in that review.
+- **0003: emit `_Float16` constants as `half`, not `i16`.** This is the root cause of [llvm#168727](https://github.com/llvm/llvm-project/issues/168727), the crash that blocks rocBLAS client builds on Debian and Ubuntu ppc64el. On targets that use fp16 conversion intrinsics (PowerPC included), clang emitted a `_Float16` constant as its raw bit pattern, producing invalid IR like `fmul half %x, i16 15370`, and PowerPC instruction selection crashed on it. It is **already fixed on LLVM main** by [#207212](https://github.com/llvm/llvm-project/pull/207212), which isn't in release/22.x. This is a minimal backport of the same idea for 22.x, with a lit test.
+
 ### `workarounds/` (not for upstream)
 
 `rocr-drop-gfx950-for-clang19.patch`: Debian's clang-19 does not know gfx950 or gfx1153, so ROCr's built-in GPU kernels are built without those two targets. This is only needed when building with an older system clang.
@@ -87,6 +101,7 @@ The fix skips CPU nodes 0 hops away. After it: socket 0, `isLargeBar=1`, `hostNa
 - The fence mapping has now run under HIP dispatch stress, in both ring modes, with no failures. Patch 0003 (intercept queue) is not on the path plain HIP uses, so it is compile-tested only.
 - Not run on purpose: device printf, hostcall and host-memory atomics, because the root port has no PCIe atomics and a wedged GPU on a remote box can't be power-cycled by us.
 - On aarch64, 0001 compiles only in principle. We have not built or tested it there.
+- The patched clang (0002, 0003) is built but its verification runs are still pending; the 37/37 rocBLAS smoke test used **stock** clang.
 - Still open in libhsakmt: `bind_mem_to_numa()` in `fmm.c` binds memory to KFD index ×8 on ppc64 and to the raw KFD index elsewhere. This box's 0/8 layout happens to make that right; other layouts break it. It needs the NUMA id from patch 0002, plus a test that does KFD memory allocations.
 
 ## Reproduce
