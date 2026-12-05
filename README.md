@@ -50,7 +50,23 @@ Why `sync` and not `eieio` on POWER: the AQL doorbell path stores a packet to no
 **0003: order write-combined ring invalidations before the read-index store (non-x86).**
 In `InterceptQueue`, consumed slots are marked INVALID with release stores, which may go into a write-combined device ring, and then `read_dispatch_id` is published with another release store to cacheable memory. On x86, `X64_ORDER_WC` makes that release emit `sfence`. On POWER a release store is `lwsync` + store, and `lwsync` does not order device-memory stores before a later cacheable store. Only interceptor queues with device-memory rings reach this code. Found by the review panel (Grok), confirmed in source. x86 code is unchanged.
 
-**Review.** The fence mapping was reviewed by three models (Codex, Grok, GLM-5.3; a Kimi review is still pending). All three agreed on `sync` at the doorbell and rejected `eieio` there. On the five device-ring header sites, `eieio` was proposed as a faster option and rejected, because `eieio` does not order non-guarded write-combined storage.
+**Review.** The fence mapping was reviewed by four models (Codex, Grok, GLM-5.3, Kimi-K3). All four agreed on `sync` at the doorbell and rejected `eieio` there. On the five device-ring header sites, `eieio` was proposed as a faster option and rejected, because `eieio` does not order non-guarded write-combined storage.
+
+### `patches/libhsakmt/` (intended for upstream)
+
+On POWER9, `rocminfo` showed blank CPU agent names, and libhsakmt logged `Failed to get Processor Vendor. Setting to GenuineIntel` and `Fail to get cpu* dirs under .../node1`.
+
+- **0001: parse `/proc/cpuinfo` per architecture, don't default to Intel.**
+  - The POWER parser only matched the exact string `POWER9, altivec supported`, but bare-metal POWER9 prints `POWER9 (raw), ...`.
+  - It stored the CPU name only on the first of ROCr's two topology reads.
+  - It never set `apicid`, so the name lookup, `ProcessorIdLow` and the sibling map were all wrong.
+  - The GenuineIntel fallback ran on every architecture; it now runs on x86 only.
+- **0002: find a CPU node's NUMA node from its CPUs, not its index.**
+  - KFD numbers CPU nodes 0..n-1, but Linux NUMA ids can be sparse: this Talos has nodes **0 and 8**.
+  - The node is now derived from the node's first CPU via `/sys/devices/system/cpu/cpuN/nodeM`, with the old behaviour as a fallback.
+- **0003:** don't log an error per CPU for `physical_line_partition`, which POWER doesn't have.
+
+Result: both CPU agents report `POWER9`, the second CPU node gets its cache info, and the GPU agent is unchanged ([diff](logs/rocminfo-libhsakmt-before-after.diff)). Only the POWER9 path ran on hardware; the x86, arm64 and POWER10 parsing was tested against sample `/proc/cpuinfo` files.
 
 ### `workarounds/` (not for upstream)
 
@@ -60,9 +76,7 @@ In `InterceptQueue`, consumed slots are marked INVALID with release stores, whic
 
 - The fence mapping **compiles and `rocminfo` runs**, but `rocminfo` does not submit work to the GPU, so the doorbell and packet fences have **not yet been exercised under load**. HIP kernel dispatch is the real test, and that is next.
 - On aarch64, 0001 compiles only in principle. We have not built or tested it there.
-- Known open POWER issues in libhsakmt:
-  - The CPU vendor check is x86-only. It logs `Failed to get Processor Vendor. Setting to GenuineIntel`, and the CPU agent names come out blank.
-  - libhsakmt assumes KFD node *N* is Linux NUMA node *N*. POWER numbers its NUMA nodes 0 and 8.
+- Still open in libhsakmt: `bind_mem_to_numa()` in `fmm.c` binds memory to KFD index ×8 on ppc64 and to the raw KFD index elsewhere. This box's 0/8 layout happens to make that right; other layouts break it. It needs the NUMA id from patch 0002, plus a test that does KFD memory allocations.
 
 ## Reproduce
 

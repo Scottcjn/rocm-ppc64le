@@ -1,0 +1,34 @@
+--- rocminfo-before.txt	2026-12-05 11:51:07.150717930 -0600
++++ rocminfo-after.txt	2026-12-05 11:58:20.890488625 -0600
+@@ -19,9 +19,9 @@
+ *******                  
+ Agent 1                  
+ *******                  
+-  Name:                                                       
++  Name:                    POWER9                             
+   Uuid:                    CPU-XX                             
+-  Marketing Name:                                             
++  Marketing Name:          POWER9                             
+   Vendor Name:             CPU                                
+   Feature:                 None specified                     
+   Profile:                 FULL_PROFILE                       
+@@ -84,9 +84,9 @@
+ *******                  
+ Agent 2                  
+ *******                  
+-  Name:                                                       
++  Name:                    POWER9                             
+   Uuid:                    CPU-XX                             
+-  Marketing Name:                                             
++  Marketing Name:          POWER9                             
+   Vendor Name:             CPU                                
+   Feature:                 None specified                     
+   Profile:                 FULL_PROFILE                       
+@@ -98,6 +98,7 @@
+   Node:                    1                                  
+   Device Type:             CPU                                
+   Cache Info:              
++    L1:                      32768(0x8000) KB                   
+   Chip ID:                 0(0x0)                             
+   ASIC Revision:           0(0x0)                             
+   Cacheline Size:          64(0x40)                           

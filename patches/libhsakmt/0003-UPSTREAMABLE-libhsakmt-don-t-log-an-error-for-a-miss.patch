@@ -1,0 +1,47 @@
+From 98db39cc79572353eb694d02c717039f75e2d820 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 11:58:33 -0600
+Subject: [PATCH 3/3] UPSTREAMABLE: libhsakmt: don't log an error for a missing
+ physical_line_partition
+
+get_cpu_cache_info() reads index*/physical_line_partition for every CPU
+cache. The kernel creates that sysfs file only when the architecture
+fills in the field. x86 does. POWER does not, and neither do the other
+architectures checked. On POWER9, every CPU agent logs
+"Failed to open .../physical_line_partition" at error level twice per
+SMT4 core. That is 32 error lines on a 2-socket system, and they look
+like a real failure in HSAKMT_DEBUG_LEVEL logs.
+
+Read the file only if it exists. CacheLinesPerTag stays 0, the value it
+already had when the read failed, so the topology does not change.
+
+Tested on a Raptor Talos II (2x POWER9): the messages are gone from
+HSAKMT_DEBUG_LEVEL=7 rocminfo output and the rocminfo output is the
+same.
+---
+ projects/rocr-runtime/libhsakmt/src/topology.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/projects/rocr-runtime/libhsakmt/src/topology.c b/projects/rocr-runtime/libhsakmt/src/topology.c
+index 21d6a6b..9892455 100644
+--- a/projects/rocr-runtime/libhsakmt/src/topology.c
++++ b/projects/rocr-runtime/libhsakmt/src/topology.c
+@@ -564,9 +564,13 @@ static int get_cpu_cache_info(const char *prefix, struct proc_cpuinfo *cpuinfo,
+ 		/* CacheAssociativity */
+ 		snprintf(path, 256, "%s/index%d/ways_of_associativity", prefix, idx);
+ 		fscanf_dec(path, &this_cache->CacheAssociativity);
+-		/* CacheLinesPerTag */
++		/* CacheLinesPerTag. The kernel creates this file only when
++		 * the architecture fills it in (x86 does, POWER does not), so a
++		 * missing file is not an error.
++		 */
+ 		snprintf(path, 256, "%s/index%d/physical_line_partition", prefix, idx);
+-		fscanf_dec(path, &this_cache->CacheLinesPerTag);
++		if (!access(path, R_OK))
++			fscanf_dec(path, &this_cache->CacheLinesPerTag);
+ 		/* CacheSiblings */
+ 		snprintf(path, 256, "%s/index%d/shared_cpu_map", prefix, idx);
+ 		fscanf_str(path, str, sizeof(str));
+-- 
+2.47.3
+
