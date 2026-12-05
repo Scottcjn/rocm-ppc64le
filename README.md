@@ -22,7 +22,7 @@ Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sen
 | KFD (`/dev/kfd`) | ✅ on Debian's **trixie-backports 7.3.4** kernel. ❌ not on trixie's 6.12 kernel, which ships `# CONFIG_HSA_AMD is not set` |
 | KFD topology | ✅ GPU node with `gfx_target_version 120001`, matching GPU↔CPU IO links ([log](logs/kfd-topology-7.3.4.txt)) |
 | ROCr runtime (rocm-7.2.4, built from source) | ✅ `rocminfo` lists **gfx1201, 64 CUs** with the patches below ([log](logs/rocminfo-rocr-7.2.4-gfx1201.txt)) |
-| HIP (clr 7.2.4, Debian experimental build) on **our** ROCr | ✅ vectorAdd (64M floats) bit-exact; dispatch stress 200k + 4×50k dispatches × 3 rounds with the AQL ring in system memory **and** device memory: 0 mismatches, no hangs; 1 MB–1 GB H2D/D2H round trips 18/18 byte-exact. Debian's own ROCr segfaults in `hsa_init` on ppc64el (the vDSO bug fixed by 0002) |
+| HIP (clr 7.2.4, Debian experimental build) on **our** ROCr | ✅ vectorAdd (64M floats) bit-exact; dispatch stress 200k + 4×50k dispatches × 3 rounds with the AQL ring in system memory **and** device memory: 0 mismatches, no hangs; 1 MB–1 GB H2D/D2H round trips 18/18 byte-exact. Debian's own ROCr segfaults in `hsa_init` on ppc64el (the vDSO bug fixed by 0002; reported as [Debian #1156469](https://bugs.debian.org/1156469)) |
 | PCIe bandwidth | ⚠️ first look, measured on a heavily loaded box: H2D ~14 GB/s, D2H ~9 GB/s, both directions together no faster than H2D alone. Link trains at 16 GT/s x16 (POWER9's maximum). Not yet root-caused |
 | llama.cpp HIP, token-for-token against the CPU | ⏳ planned before any math library work |
 | POWER8 VSX/MASS llama.cpp kernels on POWER9 | ⏳ planned: our [POWER8 patches](https://github.com/Scottcjn/llama-cpp-power8) re-tested and tuned on POWER9 |
