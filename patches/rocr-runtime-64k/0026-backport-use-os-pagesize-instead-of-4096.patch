@@ -1,0 +1,109 @@
+Description: use os::PageSize() instead of a hard-coded 4096
+ ROCr assumed 4 KiB pages in the GPU agent's allocators (scratch sizes and
+ an alignment assertion) and in the range arithmetic of the IPC and SVM
+ paths. The default Debian ppc64el kernel flavour has 64 KiB pages.
+ .
+ Both upstream commits of the pull request, squashed. The hunks apply to
+ 7.2.4 with offsets only (the surrounding code moved upstream); no line of
+ the change itself was edited.
+ .
+ This is half of what a 64 KiB page kernel needs; the other half is not
+ upstream yet, see
+ 0027-allow-page-size-alignment-in-system-allocator.patch.
+Author: Ben Richard <ben.richard@amd.com>
+Origin: backport, https://github.com/ROCm/rocm-systems/commit/11c9fb6543a64ecb08fc35734d2af8a170e05644
+Bug: https://github.com/ROCm/rocm-systems/pull/7276
+Last-Update: 2026-12-06
+---
+Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
+===================================================================
+--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
+@@ -1884,7 +1884,7 @@ void GpuAgent::AcquireQueueMainScratch(S
+   if (large) scratch.main_size = scratch.dispatch_size;
+ 
+   // Ensure mapping will be in whole pages.
+-  scratch.main_size = AlignUp(scratch.main_size, 4096);
++  scratch.main_size = AlignUp(scratch.main_size, os::PageSize());
+ 
+   /*
+   Sequence of attempts is:
+@@ -2026,7 +2026,7 @@ void GpuAgent::AcquireQueueAltScratch(Sc
+   ScopedAcquire<KernelMutex> lock(&scratch_lock_);
+ 
+   // Ensure mapping will be in whole pages.
+-  scratch.alt_size = AlignUp(scratch.alt_size, 4096);
++  scratch.alt_size = AlignUp(scratch.alt_size, os::PageSize());
+ 
+   /*
+   Sequence of attempts is:
+@@ -2487,7 +2487,7 @@ void GpuAgent::InitAllocators() {
+     if (pool->kernarg()) {
+       system_allocator_ = [pool](size_t size, size_t alignment,
+                                  MemoryRegion::AllocateFlags alloc_flags) -> void* {
+-        assert(alignment <= 4096);
++        assert(alignment <= os::PageSize());
+         void* ptr = nullptr;
+         return (HSA_STATUS_SUCCESS ==
+                 core::Runtime::runtime_singleton_->AllocateMemory(pool, size, alloc_flags, &ptr))
+Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
+===================================================================
+--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/runtime.cpp
++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
+@@ -1336,7 +1336,7 @@ hsa_status_t Runtime::IPCCreate(void* pt
+   static_assert(sizeof(hsa_amd_ipc_memory_t) == sizeof(HsaSharedMemoryHandle),
+                 "Thunk IPC mismatch.");
+ 
+-  static const size_t pageSize = 4096;
++  const size_t pageSize = os::PageSize();
+ 
+   // Reject sharing allocations larger than ~8TB due to thunk limitations.
+   if (len > 0x7FFFFFFF000ull) return HSA_STATUS_ERROR_INVALID_ARGUMENT;
+@@ -3078,8 +3078,9 @@ hsa_status_t Runtime::SetSvmAttrib(void*
+   if (clear_flags) attribs.push_back(kmtPair(HSA_SVM_ATTR_CLR_FLAGS, clear_flags));
+   if (set_flags) attribs.push_back(kmtPair(HSA_SVM_ATTR_SET_FLAGS, set_flags));
+ 
+-  uint8_t* base = AlignDown((uint8_t*)ptr, 4096);
+-  uint8_t* end = AlignUp((uint8_t*)ptr + size, 4096);
++  const size_t pageSize = os::PageSize();
++  uint8_t* base = AlignDown((uint8_t*)ptr, pageSize);
++  uint8_t* end = AlignUp((uint8_t*)ptr + size, pageSize);
+   size_t len = end - base;
+   HSAKMT_STATUS error = HSAKMT_CALL(hsaKmtSVMSetAttr(base, len, attribs.size(), &attribs[0]));
+   if (error != HSAKMT_STATUS_SUCCESS)
+@@ -3163,8 +3164,9 @@ hsa_status_t Runtime::GetSvmAttrib(void*
+     attribs.push_back(kmtPair(HSA_SVM_ATTR_SET_FLAGS, 0));
+   }
+ 
+-  uint8_t* base = AlignDown((uint8_t*)ptr, 4096);
+-  uint8_t* end = AlignUp((uint8_t*)ptr + size, 4096);
++  const size_t pageSize = os::PageSize();
++  uint8_t* base = AlignDown((uint8_t*)ptr, pageSize);
++  uint8_t* end = AlignUp((uint8_t*)ptr + size, pageSize);
+   size_t len = end - base;
+   if (attribs.size() != 0) {
+     HSAKMT_STATUS error = HSAKMT_CALL(hsaKmtSVMGetAttr(base, len, attribs.size(), &attribs[0]));
+@@ -3247,8 +3249,9 @@ hsa_status_t Runtime::GetSvmAttrib(void*
+ hsa_status_t Runtime::SvmPrefetch(void* ptr, size_t size, hsa_agent_t agent,
+                                   uint32_t num_dep_signals, const hsa_signal_t* dep_signals,
+                                   hsa_signal_t completion_signal) {
+-  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, 4096));
+-  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, 4096);
++  const size_t pageSize = os::PageSize();
++  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, pageSize));
++  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, pageSize);
+   size_t len = end - base;
+ 
+   PrefetchOp* op = new PrefetchOp();
+@@ -3383,8 +3386,9 @@ hsa_status_t Runtime::SvmPrefetch(void*
+ }
+ 
+ Agent* Runtime::GetSVMPrefetchAgent(void* ptr, size_t size) {
+-  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, 4096));
+-  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, 4096);
++  const size_t pageSize = os::PageSize();
++  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, pageSize));
++  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, pageSize);
+ 
+   std::vector<std::pair<uintptr_t, uintptr_t>> holes;
+ 

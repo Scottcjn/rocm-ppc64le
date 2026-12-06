@@ -2,7 +2,9 @@
 
 Goal: ROCm working out of the box on Debian ppc64el (POWER9 + current AMD GPUs), in the Debian archive.
 
-**Status: drafts.** These diffs were written against the Debian ROCm team's current packaging and were used to build on a Talos II, but they have **not yet been test-built with `dpkg-buildpackage`**. A per-package plan (current architecture lists, open bugs, submission route) is being prepared and will be added here.
+**Status:** rocr-runtime and rocm-hipamd build with `dpkg-buildpackage` on ppc64el and pass GPU tests; rocblas is a test build (smoke 37/37); hipblas is source-only. See [BUILD-STATUS.md](BUILD-STATUS.md). Nothing is uploaded.
+
+Context: the Debian ROCm team removed ppc64el from the math libraries in Dec 2025 "until we have evidence that they work on that platform" ([#1122634](https://bugs.debian.org/1122634)). The root blocker for rocblas/rocfft on ppc64el is [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) ([#1121021](https://bugs.debian.org/1121021), [#1120438](https://bugs.debian.org/1120438)).
 
 | Package | What ppc64el needs | Where |
 |---|---|---|
@@ -11,6 +13,6 @@ Goal: ROCm working out of the box on Debian ppc64el (POWER9 + current AMD GPUs),
 | libhsakmt | POWER `/proc/cpuinfo` parsing; sparse NUMA ids | [patches/libhsakmt](../patches/libhsakmt) |
 | HIP runtime (clr) | don't pick a CPU NUMA node the GPU isn't linked to | [patches/clr](../patches/clr) |
 | llvm-toolchain-22 | backport llvm #207212 (fixes llvm#168727, rocBLAS clients); `__bf16` on ppc64 needs AMD's llvm #208598 | [patches/llvm-local](../patches/llvm-local) |
-| rocblas | add ppc64el to Architecture; `libclang-rt-22-dev [ppc64el]`; Tensile host-triple fix | [rocblas](rocblas/), [patches/rocblas](../patches/rocblas) |
+| rocblas | add ppc64el to Architecture; `libclang-rt-22-dev [ppc64el]` (the Tensile host-triple patch turned out unnecessary; see the main README) | [rocblas](rocblas/), [patches/rocblas](../patches/rocblas) |
 | hipblas | add ppc64el | [hipblas](hipblas/) |
-| hipblaslt | add ppc64el; tensilelite host-triple fix; rocm-smi optional | [patches/hipblaslt](../patches/hipblaslt) |
+| hipblaslt | add ppc64el (the tensilelite host-triple patch is unnecessary; the rocm-smi patch is not needed in Debian, which builds librocm-smi on ppc64el) | [patches/hipblaslt](../patches/hipblaslt) |

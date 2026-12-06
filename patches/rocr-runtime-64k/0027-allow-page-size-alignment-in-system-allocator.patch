@@ -1,0 +1,35 @@
+Description: allow page-size alignment in the default system allocator
+ The default system allocator asserts "alignment <= 4096". Its memory comes
+ from a KFD system memory pool and is page aligned, so the limit that the
+ allocator can honour is the page size, not 4096. Callers ask for page
+ alignment, which on a 64 KiB page kernel (the default Debian ppc64el
+ flavour) is 65536. Debian builds ROCr with assertions enabled, so every HIP
+ program aborted at start-up there:
+ .
+   runtime.cpp:216: rocr::core::Runtime::RegisterAgent(...)::<lambda(...)>:
+   Assertion `alignment <= 4096' failed.
+ .
+ rocminfo does not reach this code, so it only shows up once HIP runs.
+ Upstream builds with NDEBUG and still has the 4096 on its develop branch
+ (2026-12-06); upstream pull request 7276 (the previous patch) changed the
+ same assertion in the GPU agent's allocator but not this one.
+ .
+ Seen on a Raptor Talos II (2x POWER9) with linux 7.3.4 powerpc64le-64k and
+ a Radeon AI PRO R9700.
+Author: Scott Boudreaux
+Forwarded: no
+Last-Update: 2026-12-06
+---
+Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
+===================================================================
+--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/runtime.cpp
++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
+@@ -213,7 +213,7 @@ void Runtime::RegisterAgent(Agent* agent
+         if (pool->kernarg()) {
+           system_allocator_ = [pool](size_t size, size_t alignment,
+                                      MemoryRegion::AllocateFlags alloc_flags, int agent_node_id) -> void* {
+-            assert(alignment <= 4096);
++            assert(alignment <= os::PageSize());
+             void* ptr = NULL;
+             return (HSA_STATUS_SUCCESS ==
+                     core::Runtime::runtime_singleton_->AllocateMemory(pool, size, alloc_flags,

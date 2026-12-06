@@ -1,0 +1,1103 @@
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/changelog rocr-runtime-7.2.4+dfsg/debian/changelog
+--- rocr-runtime-7.2.4+dfsg/debian/changelog	2026-06-01 18:15:36.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/changelog	2026-12-06 03:13:43.000000000 +0000
+@@ -1,3 +1,26 @@
++rocr-runtime (7.2.4+dfsg-1~exp2~ppc64el1) UNRELEASED; urgency=medium
++
++  * d/patches: add 0020-backport-skip-ppc64-vdso-in-tools-lib-
++    scan.patch, backported from upstream rocm-systems #8632: hsa_init()
++    segfaulted on ppc64el because the vDSO (linux-vdso64.so.1) was not
++    skipped (Closes: #1156469)
++  * d/patches: add 0021-ppc64el-use-sync-for-device-store-fences.patch:
++    on ppc64el order AQL packet and doorbell stores with sync instead of
++    lwsync; applied on top of 0013-fix-arm64-x86-intrinsics.patch, amd64
++    and arm64 code is unchanged
++  * d/patches: add 0022-ppc64el-fence-intercept-queue-
++    invalidations.patch
++  * d/patches: add 0023, 0024 and 0025 for libhsakmt: detect POWER CPUs
++    from /proc/cpuinfo instead of reporting GenuineIntel, map KFD CPU
++    nodes to sparse NUMA node ids, and do not log an error for a sysfs
++    file that only x86 has
++  * d/patches: add 0026-backport-use-os-pagesize-instead-of-4096.patch
++    (upstream rocm-systems #7276) and 0027-allow-page-size-alignment-in-
++    system-allocator.patch: with assertions enabled, as in the Debian
++    build, every HIP program aborted at start-up on a 64 KiB page kernel
++
++ -- Scott Boudreaux <121303252+Scottcjn@users.noreply.github.com>  Sun, 06 Dec 2026 03:13:43 +0000
++
+ rocr-runtime (7.2.4+dfsg-1~exp1) experimental; urgency=medium
+ 
+   * New upstream version 7.2.4+dfsg
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0020-backport-skip-ppc64-vdso-in-tools-lib-scan.patch rocr-runtime-7.2.4+dfsg/debian/patches/0020-backport-skip-ppc64-vdso-in-tools-lib-scan.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0020-backport-skip-ppc64-vdso-in-tools-lib-scan.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0020-backport-skip-ppc64-vdso-in-tools-lib-scan.patch	2026-12-06 03:13:42.000000000 +0000
+@@ -0,0 +1,44 @@
++Description: skip the ppc64 vDSO when scanning loaded libraries for tools
++ hsa_init() segfaults on ppc64el. While looking for tool libraries, ROCr
++ walks the dynamic section of every loaded object and skips the vDSO by
++ searching its name for "vdso.so". On ppc64 (and s390x) the vDSO is called
++ linux-vdso64.so.1, so it was not skipped. ld.so never relocates the vDSO's
++ dynamic section, so its DT_STRTAB is a raw offset (0x2d8 on a POWER9 with
++ Linux 7.3) and ROCr dereferenced it as a pointer:
++ "segfault (11) at 2d8" in dmesg for every process that calls hsa_init().
++ .
++ This is the os_linux.cpp part of the upstream change, as it is on the
++ upstream develop branch. The rest of that change (x86 intrinsic shims and
++ the rocrtst timer on ppc64le) is not needed here: Debian already carries
++ On-non-x86-use-alternative-to-x86-intrinsic-__mm_pause.patch and
++ 0013-fix-arm64-x86-intrinsics.patch, and rocrtst is built on amd64 only.
++ The 7.2.4 context differs in one line (no dlpi_name NULL check), which is
++ left as it is. Backported by Scott Boudreaux.
++Author: Ben Richard <ben.richard@amd.com>
++Origin: backport, https://github.com/ROCm/rocm-systems/commit/194987df39135ad722ee1c195f58363c7a01fee6
++Bug: https://github.com/ROCm/rocm-systems/pull/8632
++Bug-Debian: https://bugs.debian.org/1156469
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/util/lnx/os_linux.cpp
++@@ -58,6 +58,7 @@
++ #include <atomic>
++ #include <memory>
++ #include <string>
+++#include <string_view>
++ #include <utility>
++ #include <semaphore.h>
++ #include "core/inc/runtime.h"
++@@ -326,7 +327,8 @@ static int callback(struct dl_phdr_info*
++    */
++ 
++   if ((info) && (info->dlpi_name[0] != '\0')) {
++-    if (std::string(info->dlpi_name).find("vdso.so") != std::string::npos) return 0;
+++    std::string_view name(info->dlpi_name);
+++    if (name.find("vdso64.so") != std::string_view::npos || name.find("vdso.so") != std::string_view::npos) return 0;
++ 
++     /*
++      * Iterate through the program headers of the loaded lib and check for PT_DYNAMIC program
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0021-ppc64el-use-sync-for-device-store-fences.patch rocr-runtime-7.2.4+dfsg/debian/patches/0021-ppc64el-use-sync-for-device-store-fences.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0021-ppc64el-use-sync-for-device-store-fences.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0021-ppc64el-use-sync-for-device-store-fences.patch	2026-12-06 03:13:21.000000000 +0000
+@@ -0,0 +1,189 @@
++Description: ppc64el: use sync, not lwsync, to order device memory stores
++ ROCr orders stores to GPU-visible memory with _mm_sfence() on x86: the
++ body of an AQL packet before its header when the ring buffer is in device
++ (write-combined) memory, and the packet before the store to the uncached
++ hardware doorbell. 0013-fix-arm64-x86-intrinsics.patch replaced those with
++ std::atomic_thread_fence(std::memory_order_release) on every non-x86
++ architecture. On POWER that fence is lwsync. lwsync (like eieio) orders
++ stores only within one storage class, cacheable or cache-inhibited and
++ guarded; it does not order a cacheable store against a later store to a
++ device mapping, and it does not order write-combined storage at all. The
++ packet-then-doorbell sequence is exactly such a pair, so the GPU could be
++ told about a packet before the packet is visible. The Linux kernel's wmb()
++ is sync on POWER for this reason.
++ .
++ Add rocr::DeviceStoreFence() to utils.h and use it at the seven sites that
++ 0013 touched with a release fence: sfence on x86 and the same release
++ fence as before on arm64 and other architectures, so the code generated
++ for amd64 and arm64 does not change, and sync on POWER. The mfence
++ replacement in PcieWcFlush() (a seq_cst fence) already is sync on POWER and
++ is not touched.
++ .
++ Relation to existing Debian patches: this is applied on top of
++ 0013-fix-arm64-x86-intrinsics.patch (forwarded as rocm-systems #2688) and
++ does not replace it, to leave arm64 alone. It rewrites the #if blocks that
++ 0013 added at those seven sites into one call. There was no eieio in this
++ package; the eieio is in rocm-hipamd's
++ 0017-fix-memory-barriers-for-arm64-and-ppc64.patch, changed to sync in the
++ matching rocm-hipamd upload for the same reason.
++ .
++ The version intended for upstream replaces all raw x86 intrinsics with one
++ header of intent-named helpers (and would replace 0013 and the _mm_pause
++ patch); it is not submitted to ROCm/rocm-systems yet.
++ .
++ Tested on a Raptor Talos II (2x POWER9, Linux 7.3.4) with a Radeon AI PRO
++ R9700 (gfx1201): the upstream-intended version of this change ran HIP
++ dispatch stress (200k + 4x50k dispatches, AQL ring in system memory and in
++ device memory) with no mismatch and no hang.
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/rocr-runtime/0001-rocr-add-cpu_arch.h-intent-named-CPU-primitives.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/inc/amd_gpu_agent.h
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/inc/amd_gpu_agent.h
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/inc/amd_gpu_agent.h
++@@ -440,11 +440,7 @@ class GpuAgent : public GpuAgentInt {
++   /// @brief Force a WC flush on PCIe devices by doing a write and then read-back
++   __forceinline void PcieWcFlush(void *ptr, size_t size) const {
++     if (!xgmi_cpu_gpu_) {
++-#if defined(__x86_64__) || defined(__i386__)
++-      _mm_sfence();
++-#else
++-      std::atomic_thread_fence(std::memory_order_release);
++-#endif
+++      ::rocr::DeviceStoreFence();
++       *((uint8_t*)ptr + size - 1) = *((uint8_t*)ptr + size - 1);
++ #if defined(__x86_64__) || defined(__i386__)
++       _mm_mfence();
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_aql_queue.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/amd_aql_queue.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_aql_queue.cpp
++@@ -474,11 +474,7 @@ void AqlQueue::StoreRelaxed(hsa_signal_v
++     HSAKMT_CALL(hsaKmtQueueRingDoorbell(queue_id_));
++   } else {
++     // Hardware doorbell supports AQL semantics.
++-#if defined(__x86_64__) || defined(__i386__)
++-    _mm_sfence();
++-#else
++-    std::atomic_thread_fence(std::memory_order_release);
++-#endif
+++    ::rocr::DeviceStoreFence();
++ 
++     *(signal_.hardware_doorbell_ptr) = uint64_t(value);
++     /* signal_ is allocated as uncached so we do not need read-back to flush WC */
++@@ -1563,11 +1559,7 @@ void AqlQueue::ExecutePM4(uint32_t* cmd_
++   memcpy(&queue_slot[1], &slot_data[1], slot_size_b - sizeof(uint32_t));
++   if (IsDeviceMemRingBuf() && needsPcieOrdering()) {
++     // Ensure the packet body is written as header may get reordered when writing over PCIE
++-#if defined(__x86_64__) || defined(__i386__)
++-    _mm_sfence();
++-#else
++-    std::atomic_thread_fence(std::memory_order_release);
++-#endif
+++    ::rocr::DeviceStoreFence();
++   }
++   atomic::Store(&queue_slot[0], slot_data[0], std::memory_order_release);
++ 
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_blit_kernel.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/amd_blit_kernel.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_blit_kernel.cpp
++@@ -901,12 +901,7 @@ void BlitKernel::PopulateQueue(uint64_t
++   std::atomic_thread_fence(std::memory_order_release);
++   if (queue_->IsDeviceMemRingBuf() && queue_->needsPcieOrdering()) {
++     // Ensure the packet body is written as header may get reordered when writing over PCIE
++-#if defined(__x86_64__) || defined(__i386__)
++-    _mm_sfence();
++-#else
++-    std::atomic_thread_fence(std::memory_order_release);
++-#endif
++-
+++    ::rocr::DeviceStoreFence();
++   }
++ #if defined(__linux__)
++   __atomic_store_n(&(queue_buffer[index & queue_bitmask_].full_header),
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
++@@ -271,12 +271,7 @@ uint64_t InterceptQueue::Submit(const Aq
++       ring[barrier & mask].barrier_and.completion_signal = Signal::Convert(async_doorbell_);
++       if (wrapped->IsDeviceMemRingBuf() && needsPcieOrdering()) {
++         // Ensure the packet body is written as header may get reordered when writing over PCIE
++-#if defined(__x86_64__) || defined(__i386__)
++-        _mm_sfence();
++-#else
++-        std::atomic_thread_fence(std::memory_order_release);
++-#endif
++-
+++        ::rocr::DeviceStoreFence();
++       }
++       atomic::Store(&ring[barrier & mask].barrier_and.header, kBarrierHeader,
++                     std::memory_order_release);
++@@ -323,11 +318,7 @@ uint64_t InterceptQueue::Submit(const Aq
++       if (write_index != 0) {
++         if (wrapped->IsDeviceMemRingBuf() && needsPcieOrdering()) {
++           // Ensure the packet body is written as header may get reordered when writing over PCIE
++-#if defined(__x86_64__) || defined(__i386__)
++-          _mm_sfence();
++-#else
++-          std::atomic_thread_fence(std::memory_order_release);
++-#endif
+++          ::rocr::DeviceStoreFence();
++         }
++         atomic::Store(&ring[write & mask].packet.header, packets[first_written_packet_index].packet.header,
++                       std::memory_order_release);
++@@ -428,11 +419,7 @@ void InterceptQueue::StoreRelaxed(hsa_si
++ 
++     if (IsDeviceMemRingBuf() && needsPcieOrdering()) {
++       // Ensure the packet body is written as header may get reordered when writing over PCIE
++-#if defined(__x86_64__) || defined(__i386__)
++-      _mm_sfence();
++-#else
++-      std::atomic_thread_fence(std::memory_order_release);
++-#endif
+++      ::rocr::DeviceStoreFence();
++     }
++   }
++   i = next_packet_;
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/util/utils.h
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/util/utils.h
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/util/utils.h
++@@ -59,6 +59,7 @@
++ #include <sstream>
++ #include <thread>
++ #include <locale>
+++#include <atomic>
++ 
++ namespace rocr {
++ extern FILE* log_file;
++@@ -382,6 +383,25 @@ static __forceinline std::string& rtrim(
++ 
++ static __forceinline std::string& trim(std::string& s) { return ltrim(rtrim(s)); }
++ 
+++/// @brief Order all earlier stores, to normal (cacheable) memory and to device
+++/// memory (write-combined or uncached PCIe BAR mappings), before all later
+++/// stores. Use before publishing an AQL packet header or ringing a doorbell.
+++///
+++/// POWER needs a full `sync` here: `lwsync` (what a C++ release fence emits)
+++/// and `eieio` only order stores within the cacheable or within the
+++/// cache-inhibited+guarded storage class, not across them, and neither orders
+++/// write-combined (non-guarded) storage. The Linux kernel's wmb() is `sync` on
+++/// POWER for the same reason.
+++static __forceinline void DeviceStoreFence() {
+++#if defined(__x86_64__) || defined(__i386__)
+++  _mm_sfence();
+++#elif defined(__powerpc64__) || defined(__powerpc__)
+++  __asm__ __volatile__("sync" ::: "memory");
+++#else
+++  std::atomic_thread_fence(std::memory_order_release);
+++#endif
+++}
+++
++ #if defined(__i386__) || defined(__x86_64__)
++ /// @brief: Flush the cachelines associated with the
++ /// provided address, offset, and length
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0022-ppc64el-fence-intercept-queue-invalidations.patch rocr-runtime-7.2.4+dfsg/debian/patches/0022-ppc64el-fence-intercept-queue-invalidations.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0022-ppc64el-fence-intercept-queue-invalidations.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0022-ppc64el-fence-intercept-queue-invalidations.patch	2026-12-06 03:13:21.000000000 +0000
+@@ -0,0 +1,44 @@
++Description: ppc64el: order ring invalidations before the read index store
++ InterceptQueue::StoreRelaxed() marks consumed slots INVALID with release
++ stores, which may go to a write-combined device ring, and then publishes
++ read_dispatch_id with another release store to cacheable memory. On x86
++ that release store emits sfence (X64_ORDER_WC in atomic_helpers.h). On
++ POWER a release store is lwsync + store, and lwsync does not order device
++ memory stores before a later cacheable store, so another agent could see
++ the new read index and reuse a slot before its INVALID header lands.
++ .
++ Add a DeviceStoreFence() (sync) on POWER when the ring is in device memory.
++ Only interceptor queues with device-memory rings reach this code. The
++ upstream-intended patch does this on every non-x86 architecture; here it is
++ limited to POWER to leave arm64 unchanged.
++ .
++ Found by review, not by a failing test: plain HIP does not use interceptor
++ queues, so this is compile-tested only.
++ Needs 0021-ppc64el-use-sync-for-device-store-fences.patch.
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/rocr-runtime/0003-rocr-order-WC-ring-invalidations-before-read-index-non-x86.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/intercept_queue.cpp
++@@ -432,6 +432,17 @@ void InterceptQueue::StoreRelaxed(hsa_si
++ 
++   next_packet_ = i;
++   Cursor.queue = nullptr;
+++#if defined(__powerpc64__) || defined(__powerpc__)
+++  // The invalidating header stores above may target a write-combined device
+++  // ring. On x86, the release store below already emits sfence (X64_ORDER_WC
+++  // in atomic_helpers.h). On POWER a release store is lwsync + store, and
+++  // lwsync does not order device memory stores before a later cacheable
+++  // store. Without this, another agent could observe the new read index and
+++  // reuse a slot before its INVALID header lands.
+++  if (IsDeviceMemRingBuf() && needsPcieOrdering()) {
+++    ::rocr::DeviceStoreFence();
+++  }
+++#endif
++   atomic::Store(&amd_queue_.read_dispatch_id, next_packet_, std::memory_order_release);
++ }
++ 
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0023-libhsakmt-parse-proc-cpuinfo-per-architecture.patch rocr-runtime-7.2.4+dfsg/debian/patches/0023-libhsakmt-parse-proc-cpuinfo-per-architecture.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0023-libhsakmt-parse-proc-cpuinfo-per-architecture.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0023-libhsakmt-parse-proc-cpuinfo-per-architecture.patch	2026-12-06 03:13:21.000000000 +0000
+@@ -0,0 +1,378 @@
++Description: libhsakmt: parse /proc/cpuinfo per architecture, don't default to Intel
++ topology_parse_cpuinfo() had an x86 parser and a __PPC64__ parser.
++ .
++ The POWER parser recognised the vendor only when the "cpu" line was
++ exactly "POWER9, altivec supported". Bare-metal (PowerNV) kernels print
++ "POWER9 (raw), altivec supported" and PowerVM guests print
++ "... (architected), ...", so the match failed, the log said "Failed to
++ get Processor Vendor. Setting to GenuineIntel" and processor_vendor was
++ set to GENUINE_INTEL on a POWER machine. Two more problems followed:
++  - The model name was stored only while processor_vendor was still -1,
++    which is true only during the first parse. ROCr takes the topology
++    snapshot more than once, so by the time the CPU agents were built no
++    names were stored at all, and rocminfo showed blank Name and
++    Marketing Name for both CPU agents.
++  - apicid was never set and stayed 0 for every CPU.
++    topology_get_cpu_model_name() matches a KFD CPU node's
++    cpu_core_id_base against apicid. On non-x86, KFD reports
++    cpu_core_id_base as the Linux CPU number of the node's first CPU,
++    so a node whose first CPU is not CPU 0 could never get a name. The
++    same zero apicid put every SiblingMap bit of every CPU cache at
++    index 0, and ProcessorIdLow was 0 for every cache.
++ .
++ On arm64 there is no vendor_id line either, so it was also reported as
++ GenuineIntel.
++ .
++ Replace both parsers with one parser that splits each line into key and
++ value and matches the key exactly:
++  - "processor" sets the index and defaults apicid to the Linux CPU
++    number, which is what KFD reports on non-x86;
++  - x86 "vendor_id", "model name" and "apicid" behave as before;
++  - powerpc "cpu" gives the model name (the chip name up to the first
++    space or comma, e.g. "POWER9") for every processor, and IBM_POWER
++    when it starts with "POWER". Exact key matching keeps x86 "cpu MHz"
++    and "cpu family" from matching;
++  - falling back to GenuineIntel when no vendor is found now happens on
++    x86 only. Elsewhere the vendor stays unknown (-1) and a debug message
++    is printed instead of an error.
++ .
++ processor_vendor is used only inside topology.c, and only in "==
++ IBM_POWER" checks. Now that POWER9 is detected, the POWER9 special case
++ in get_cpu_cache_info() would start running. It assumed SMT4 and skipped
++ every CPU that is not a multiple of 4, without reading sysfs. It also did
++ not set ProcessorIdLow. The generic path reads index*/shared_cpu_list
++ and lists each cache once, under the first CPU that shares it. That
++ gives the same result on SMT4 and still works with other SMT modes or
++ with offline threads, so remove the special case. The POWER9 node-id
++ special case in topology_create_temp_cpu_cache_list() is replaced in
++ the next patch.
++ .
++ Tested on a Raptor Talos II (2x POWER9 ppc64le, Debian 13, kernel 7.3.4)
++ with a Radeon AI PRO R9700 (gfx1201). rocminfo, CPU agents:
++   before: Name: ""        Marketing Name: ""
++   after:  Name: "POWER9"  Marketing Name: "POWER9"
++ "Failed to get Processor Vendor" no longer appears with
++ HSAKMT_DEBUG_LEVEL=7. The GPU agent output is unchanged. No new compiler
++ warnings; two existing warnings in the removed __PPC64__ parser are gone
++ (-Wstringop-truncation, -Wunused-variable).
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/libhsakmt/0001-UPSTREAMABLE-libhsakmt-parse-proc-cpuinfo-per-archit.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/libhsakmt/src/topology.c
+++++ rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++@@ -82,6 +82,7 @@ static uint32_t *map_user_to_sysfs_node_
++ static uint32_t map_user_to_sysfs_node_id_size;
++ static uint32_t num_sysfs_nodes;
++ 
+++/* Processor vendor from /proc/cpuinfo, -1 while (or if) it is not known */
++ static int processor_vendor = -1;
++ /* Supported System Vendors */
++ enum SUPPORTED_PROCESSOR_VENDORS {
++@@ -89,11 +90,13 @@ enum SUPPORTED_PROCESSOR_VENDORS {
++ 	AUTHENTIC_AMD,
++ 	IBM_POWER
++ };
++-/* Adding newline to make the search easier */
+++/* x86 vendor_id strings. POWER has no vendor_id line; it is identified
+++ * from the "cpu" line instead, so its entry is only a name.
+++ */
++ static const char *supported_processor_vendor_name[] = {
++-	"GenuineIntel\n",
++-	"AuthenticAMD\n",
++-	"\n"			// POWER requires a different search method
+++	"GenuineIntel",
+++	"AuthenticAMD",
+++	"IBM POWER"
++ };
++ 
++ static HSAKMT_STATUS topology_take_snapshot(HsaKFDContext *ctx);
++@@ -311,7 +314,10 @@ static const struct hsa_gfxip_table gfxi
++ /* information from /proc/cpuinfo */
++ struct proc_cpuinfo {
++ 	uint32_t proc_num; /* processor */
++-	uint32_t apicid; /* apicid */
+++	/* The CPU id KFD uses for cpu_core_id_base: the APIC ID on x86 and the
+++	 * Linux CPU number on other architectures.
+++	 */
+++	uint32_t apicid;
++ 	char model_name[HSA_PUBLIC_NAME_SIZE]; /* model name */
++ };
++ 
++@@ -513,13 +519,6 @@ static int get_cpu_cache_info(const char
++ 	int idx, num_idx, n;
++ 	HsaCacheProperties *this_cache;
++ 	char path[256], str[256];
++-	bool is_power9 = false;
++-
++-	if (processor_vendor == IBM_POWER) {
++-		if (strcmp(cpuinfo[0].model_name, "POWER9") == 0) {
++-			is_power9 = true;
++-		}
++-	}
++ 
++ 	this_cache = cpu_ci->cache_prop;
++ 	num_idx = cpu_ci->num_caches;
++@@ -527,26 +526,17 @@ static int get_cpu_cache_info(const char
++ 		/* If this cache is shared by multiple CPUs, we only need
++ 		 * to list it in the first CPU.
++ 		 */
++-		if (is_power9) {
++-			// POWER9 has SMT4
++-			if (cpu_ci->proc_num & 0x3) {
++-				/* proc is not 0,4,8,etc.  Skip and reduce the cache count. */
++-				--cpu_ci->num_caches;
++-				continue;
++-			}
++-		} else {
++-			snprintf(path, 256, "%s/index%d/shared_cpu_list", prefix, idx);
++-			/* shared_cpu_list is shown as n1,n2... or n1-n2,n3-n4...
++-			 * For both cases, this cache is listed to proc n1 only.
++-			 */
++-			fscanf_dec(path, (uint32_t *)&n);
++-			if (cpu_ci->proc_num != n) {
++-				/* proc is not n1. Skip and reduce the cache count. */
++-				--cpu_ci->num_caches;
++-				continue;
++-			}
++-			this_cache->ProcessorIdLow = cpuinfo[cpu_ci->proc_num].apicid;
+++		snprintf(path, 256, "%s/index%d/shared_cpu_list", prefix, idx);
+++		/* shared_cpu_list is shown as n1,n2... or n1-n2,n3-n4...
+++		 * For both cases, this cache is listed to proc n1 only.
+++		 */
+++		fscanf_dec(path, (uint32_t *)&n);
+++		if (cpu_ci->proc_num != n) {
+++			/* proc is not n1. Skip and reduce the cache count. */
+++			--cpu_ci->num_caches;
+++			continue;
++ 		}
+++		this_cache->ProcessorIdLow = cpuinfo[cpu_ci->proc_num].apicid;
++ 
++ 		/* CacheLevel */
++ 		snprintf(path, 256, "%s/index%d/level", prefix, idx);
++@@ -882,23 +872,62 @@ static HSAKMT_STATUS topology_get_cpu_mo
++ 	return HSAKMT_STATUS_ERROR;
++ }
++ 
++-static int topology_search_processor_vendor(const char *processor_name)
+++static int topology_search_processor_vendor(const char *vendor_id)
++ {
++ 	unsigned int i;
++ 
++ 	for (i = 0; i < ARRAY_LEN(supported_processor_vendor_name); i++) {
++-		if (!strcmp(processor_name, supported_processor_vendor_name[i]))
+++		if (!strcmp(vendor_id, supported_processor_vendor_name[i]))
++ 			return i;
++-		if (!strcmp(processor_name, "POWER9, altivec supported\n"))
++-			return IBM_POWER;
++ 	}
++ 	return -1;
++ }
++ 
+++/* cpuinfo_split_line - split a "key<whitespace>: value\n" line of
+++ *			/proc/cpuinfo in place
+++ * Return: false if the line has no ':' (e.g. the blank line between CPUs)
+++ */
+++static bool cpuinfo_split_line(char *line, char **key, char **value)
+++{
+++	char *colon = strchr(line, ':');
+++	char *end;
+++
+++	if (!colon)
+++		return false;
+++
+++	*colon = '\0';
+++	for (end = colon; end > line && isspace((unsigned char)end[-1]); end--)
+++		end[-1] = '\0';
+++
+++	*value = colon + 1;
+++	while (isspace((unsigned char)**value))
+++		(*value)++;
+++	(*value)[strcspn(*value, "\r\n")] = '\0';
+++
+++	*key = line;
+++	return true;
+++}
+++
+++static void cpuinfo_set_model_name(struct proc_cpuinfo *cpuinfo,
+++				   const char *name, size_t len)
+++{
+++	if (len > HSA_PUBLIC_NAME_SIZE - 1)
+++		len = HSA_PUBLIC_NAME_SIZE - 1;
+++	memcpy(cpuinfo->model_name, name, len);
+++	cpuinfo->model_name[len] = '\0';
+++}
+++
++ /* topology_parse_cpuinfo - Parse /proc/cpuinfo and fill up required
++  *			topology information
++  * cpuinfo [OUT]: output buffer to hold cpu information
++  * num_procs: number of processors the output buffer can hold
+++ *
+++ * The fields used differ by architecture:
+++ *   x86:     "vendor_id", "model name", "apicid"
+++ *   powerpc: "cpu", e.g. "POWER9 (raw), altivec supported"
+++ *   arm:     "model name" on 32-bit kernels only; arm64 has no name field
+++ * Keys are matched exactly, so x86 keys such as "cpu family" or "cpu MHz"
+++ * never match the powerpc "cpu" key.
++  */
++ static HSAKMT_STATUS topology_parse_cpuinfo(struct proc_cpuinfo *cpuinfo,
++ 					    uint32_t num_procs)
++@@ -906,9 +935,8 @@ static HSAKMT_STATUS topology_parse_cpui
++ 	HSAKMT_STATUS ret = HSAKMT_STATUS_SUCCESS;
++ 	FILE *fd;
++ 	char read_buf[256];
++-	char *p;
+++	char *key, *value;
++ 	uint32_t proc = 0;
++-	size_t p_len;
++ 	const char *proc_cpuinfo_path = "/proc/cpuinfo";
++ 
++ 	if (!cpuinfo) {
++@@ -923,107 +951,69 @@ static HSAKMT_STATUS topology_parse_cpui
++ 		return HSAKMT_STATUS_ERROR;
++ 	}
++ 
++-#ifdef __PPC64__
++-	char *p2;
++-
++-	/* Each line in /proc/cpuinfo that read_buf is constructed, the format
++-	 * is like this:
++-	 * "token       : value\n"
++-	 * where token is our target like vendor_id, model name, apicid ...
++-	 * and value is the answer
++-	 */
++ 	while (fgets(read_buf, sizeof(read_buf), fd)) {
+++		if (!cpuinfo_split_line(read_buf, &key, &value))
+++			continue;
+++
++ 		/* processor number */
++-		if (!strncmp("processor	", read_buf, sizeof("processor	") - 1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			proc = atoi(p);
+++		if (!strcmp(key, "processor")) {
+++			proc = atoi(value);
++ 			if (proc >= num_procs) {
++ 				pr_warn("cpuinfo contains processor %d larger than %u\n",
++ 					proc, num_procs);
++ 				ret = HSAKMT_STATUS_NO_MEMORY;
++ 				goto exit;
++ 			}
+++			/* KFD's cpu_core_id_base is the Linux CPU number on
+++			 * non-x86; x86 overrides this with the "apicid" line.
+++			 */
+++			cpuinfo[proc].apicid = proc;
++ 			continue;
++ 		}
++ 
++-		/* vendor name / model name */
++-		if (!strncmp("cpu	", read_buf, sizeof("cpu	") - 1) &&
++-			(processor_vendor == -1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			processor_vendor = topology_search_processor_vendor(p);
++-
++-			p2 = strchr(p, ',');
++-			if (p2 != NULL) {
++-				p2++;
++-				*p2 = 0;
++-			}
++-			if (strlen(p) < HSA_PUBLIC_NAME_SIZE) {
++-				/* -1 to remove \n from p */
++-				strncpy(cpuinfo[proc].model_name, p, strlen(p) - 1);
++-				cpuinfo[proc].model_name[strlen(p) - 1] = '\0';
++-			} else
++-				strncpy(cpuinfo[proc].model_name, p, HSA_PUBLIC_NAME_SIZE);
++-			continue;
++-		}
++-	}
++-#else
++-	/* Each line in /proc/cpuinfo that read_buf is constructed, the format
++-	 * is like this:
++-	 * "token       : value\n"
++-	 * where token is our target like vendor_id, model name, apicid ...
++-	 * and value is the answer
++-	 */
++-	while (fgets(read_buf, sizeof(read_buf), fd)) {
++-		/* processor number */
++-		if (!strncmp("processor", read_buf, sizeof("processor") - 1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			proc = atoi(p);
++-			if (proc >= num_procs) {
++-				pr_warn("cpuinfo contains processor %d larger than %u\n",
++-					proc, num_procs);
++-				ret = HSAKMT_STATUS_NO_MEMORY;
++-				goto exit;
++-			}
+++		/* vendor name (x86) */
+++		if (!strcmp(key, "vendor_id")) {
+++			if (processor_vendor == -1)
+++				processor_vendor = topology_search_processor_vendor(value);
++ 			continue;
++ 		}
++ 
++-		/* vendor name */
++-		if (!strncmp("vendor_id", read_buf, sizeof("vendor_id") - 1) &&
++-			(processor_vendor == -1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			processor_vendor = topology_search_processor_vendor(p);
+++		/* model name (x86, 32-bit arm) */
+++		if (!strcmp(key, "model name")) {
+++			cpuinfo_set_model_name(&cpuinfo[proc], value, strlen(value));
++ 			continue;
++ 		}
++ 
++-		/* model name */
++-		if (!strncmp("model name", read_buf, sizeof("model name") - 1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			p_len = strlen(p);
++-			if (p_len > HSA_PUBLIC_NAME_SIZE)
++-				p_len = HSA_PUBLIC_NAME_SIZE;
++-			memcpy(cpuinfo[proc].model_name, p, p_len);
++-			cpuinfo[proc].model_name[p_len - 1] = '\0';
+++		/* apicid (x86) */
+++		if (!strcmp(key, "apicid")) {
+++			cpuinfo[proc].apicid = atoi(value);
++ 			continue;
++ 		}
++ 
++-		/* apicid */
++-		if (!strncmp("apicid", read_buf, sizeof("apicid") - 1)) {
++-			p = strchr(read_buf, ':');
++-			p += 2; /* remove ": " */
++-			cpuinfo[proc].apicid = atoi(p);
+++		/* powerpc: "POWER9 (raw), altivec supported". Keep the chip
+++		 * name only, i.e. up to the first space or comma.
+++		 */
+++		if (!strcmp(key, "cpu")) {
+++			cpuinfo_set_model_name(&cpuinfo[proc], value,
+++					       strcspn(value, " ,"));
+++			if (processor_vendor == -1 && !strncmp(value, "POWER", 5))
+++				processor_vendor = IBM_POWER;
+++			continue;
++ 		}
++ 	}
++-#endif
++ 
++ 	if (processor_vendor < 0) {
++-		pr_err("Failed to get Processor Vendor. Setting to %s",
+++#if defined(__x86_64__) || defined(__i386__)
+++		pr_err("Failed to get Processor Vendor. Setting to %s\n",
++ 			supported_processor_vendor_name[GENUINE_INTEL]);
++ 		processor_vendor = GENUINE_INTEL;
+++#else
+++		/* Not an error: only x86 and POWER report a vendor here.
+++		 * Leave it unknown rather than claim an x86 vendor.
+++		 */
+++		pr_debug("Processor vendor not reported in %s\n",
+++			 proc_cpuinfo_path);
+++#endif
++ 	}
++ 
++ exit:
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0024-libhsakmt-numa-node-of-cpu-node-from-its-cpus.patch rocr-runtime-7.2.4+dfsg/debian/patches/0024-libhsakmt-numa-node-of-cpu-node-from-its-cpus.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0024-libhsakmt-numa-node-of-cpu-node-from-its-cpus.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0024-libhsakmt-numa-node-of-cpu-node-from-its-cpus.patch	2026-12-06 03:13:21.000000000 +0000
+@@ -0,0 +1,187 @@
++Description: libhsakmt: find a CPU node's NUMA node from its CPUs, not its index
++ topology_get_cpu_cache_props() reads CPU caches from
++ /sys/devices/system/node/node<N>/cpu*/cache, with N set to the KFD
++ topology node index. KFD creates one CPU node for each online NUMA node
++ that has CPUs, numbered 0, 1, 2... in NUMA node order
++ (kfd_create_vcrat_image_cpu()). So the index matches the Linux NUMA id
++ only when the NUMA ids are contiguous and every node has CPUs. That is
++ not the case on a two-socket POWER9, where Linux has NUMA nodes 0 and 8.
++ KFD CPU node 1 is NUMA node 8, node1 does not exist, and libhsakmt
++ logged
++ .
++   Fail to get cpu* dirs under /sys/devices/system/node/node1.
++   CPU cache info is not available for node 1
++ .
++ so the second CPU agent reported no caches. There was a special case that
++ multiplied the index by 8 when the CPU was a POWER9. It fits only the
++ two-socket layout and never ran, because POWER9 was not detected (fixed
++ in the previous patch).
++ .
++ Use real data instead: take the node's cpu_core_id_base (CComputeIdLo).
++ KFD sets it to the first CPU of the NUMA node, as an APIC ID on x86 and
++ as a Linux CPU number elsewhere. Translate it to a Linux CPU number
++ through the apicid values from /proc/cpuinfo, then read the nodeM link
++ in /sys/devices/system/cpu/cpu<N>/. If that fails (no NUMA in sysfs, or
++ the CPU is not in cpuinfo), use the old behaviour, including the
++ CONFIG_NUMA=n fallback to /sys/devices/system/cpu. Remove the POWER9
++ special case. The mapping is now printed at debug level.
++ .
++ Tested on a Raptor Talos II (2x POWER9 ppc64le, kernel 7.3.4, Linux
++ NUMA nodes 0 = CPUs 32-63 and 8 = CPUs 0-31) with a Radeon AI PRO
++ R9700 (gfx1201):
++ .
++   CPU node 0 (cpu_core_id_base 32) is NUMA node 0
++   CPU node 1 (cpu_core_id_base 0) is NUMA node 8
++ .
++ Both CPU agents now report 16 L1 cache entries (8 SMT4 cores x
++ L1d/L1i). ProcessorIdLow is 32..60 for node 0 and 0..28 for node 1,
++ which matches the CPU lists. Before, node 1 reported 0 caches. In
++ rocminfo, CPU agent 2 now shows "L1: 32768(0x8000) KB" like agent 1.
++ Compute Unit (32 for each CPU agent) and all GPU agent output are
++ unchanged.
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/libhsakmt/0002-UPSTREAMABLE-libhsakmt-find-a-CPU-node-s-NUMA-node-f.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/libhsakmt/src/topology.c
+++++ rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++@@ -1382,12 +1382,13 @@ static void topology_destroy_temp_cpu_ca
++  *		inside this function: cpu_ci list and cache_prop under each
++  *		cpu_ci. Must call topology_destroy_temp_cpu_cache_list to free
++  *		the memory after the information is copied.
++- *	@node [IN] CPU node number
+++ *	@node [IN] KFD CPU node number
+++ *	@numa_node [IN] Linux NUMA node id of that KFD node
++  *	@cpuinfo [IN] /proc/cpuinfo data
++  *	@temp_cpu_ci_list [OUT] cpu-cache-info list with data filled
++  * Return: total number of caches under this CPU node
++  */
++-static int topology_create_temp_cpu_cache_list(int node,
+++static int topology_create_temp_cpu_cache_list(int node, int numa_node,
++ 	struct proc_cpuinfo *cpuinfo, cpu_cacheinfo_t **temp_cpu_ci_list)
++ {
++ 	/* Get max path size from /sys/devices/system/node/node%d/%s/cache
++@@ -1416,13 +1417,7 @@ static int topology_create_temp_cpu_cach
++ 	*temp_cpu_ci_list = NULL;
++ 
++ 	/* Get info from /sys/devices/system/node/nodeX/cpuY/cache */
++-	int node_real = node;
++-	if (processor_vendor == IBM_POWER) {
++-		if (!strcmp(cpuinfo[0].model_name, "POWER9")) {
++-			node_real = node * 8;
++-		}
++-	}
++-	snprintf(node_dir, MAXPATHSIZE, "/sys/devices/system/node/node%d", node_real);
+++	snprintf(node_dir, MAXPATHSIZE, "/sys/devices/system/node/node%d", numa_node);
++ 	/* Other than cpuY folders, this dir also has cpulist and cpumap */
++ 	max_cpus = num_subdirs(node_dir, "cpu");
++ 	if (max_cpus <= 0) {
++@@ -1478,29 +1473,91 @@ exit:
++ 	return cache_cnt;
++ }
++ 
+++/* topology_get_cpu_numa_node - Find the Linux NUMA node of a KFD CPU node
+++ *	KFD creates one CPU node for each online NUMA node that has CPUs and
+++ *	numbers them 0, 1, 2... in NUMA node order. The KFD node index is the
+++ *	Linux NUMA node id only if the NUMA ids are contiguous, and they are not
+++ *	always: a two-socket POWER9 has NUMA nodes 0 and 8, and CPU-less nodes
+++ *	leave gaps on other systems. Use the NUMA node of the KFD node's first
+++ *	CPU (cpu_core_id_base) instead.
+++ *	@cpu_core_id_base [IN] CComputeIdLo of the KFD CPU node
+++ *	@cpuinfo [IN] /proc/cpuinfo data, maps the id to a Linux CPU number
+++ *	@num_procs [IN] number of entries in cpuinfo
+++ * Return: Linux NUMA node id, or -1 if it cannot be determined
+++ */
+++static int topology_get_cpu_numa_node(uint32_t cpu_core_id_base,
+++				      struct proc_cpuinfo *cpuinfo,
+++				      uint32_t num_procs)
+++{
+++	char path[64];
+++	DIR *dirp;
+++	struct dirent *dir;
+++	uint32_t cpu;
+++	int numa_node = -1;
+++
+++	for (cpu = 0; cpu < num_procs; cpu++)
+++		if (cpuinfo[cpu].apicid == cpu_core_id_base)
+++			break;
+++	if (cpu == num_procs)
+++		return -1;
+++
+++	/* With CONFIG_NUMA, /sys/devices/system/cpu/cpuN has a nodeM link */
+++	snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%u", cpu);
+++	dirp = opendir(path);
+++	if (!dirp)
+++		return -1;
+++	while ((dir = readdir(dirp)) != NULL) {
+++		if (!strncmp(dir->d_name, "node", 4) && isdigit(dir->d_name[4])) {
+++			numa_node = atoi(&dir->d_name[4]);
+++			break;
+++		}
+++	}
+++	closedir(dirp);
+++
+++	return numa_node;
+++}
+++
++ /* topology_get_cpu_cache_props - Read CPU cache information from sysfs
++- *	@node [IN] CPU node number
+++ *	@node [IN] KFD CPU node number
++  *	@cpuinfo [IN] /proc/cpuinfo data
++- *	@tbl [OUT] the node table to fill up
+++ *	@num_procs [IN] number of entries in cpuinfo
+++ *	@tbl [IN/OUT] the node table to fill up
++  * Return: HSAKMT_STATUS_SUCCESS in success or error number in failure
++  */
++ static HSAKMT_STATUS topology_get_cpu_cache_props(int node,
++-			struct proc_cpuinfo *cpuinfo, node_props_t *tbl)
+++			struct proc_cpuinfo *cpuinfo, uint32_t num_procs,
+++			node_props_t *tbl)
++ {
++ 	HSAKMT_STATUS ret = HSAKMT_STATUS_SUCCESS;
++ 	cpu_cacheinfo_t *cpu_ci_list = NULL;
++ 	uint32_t n, cache_cnt, i;
++ 	cpu_cacheinfo_t *cpu_ci;
++ 	HsaCacheProperties *this_cache;
+++	int numa_node;
+++
+++	numa_node = topology_get_cpu_numa_node(tbl->node.CComputeIdLo,
+++					       cpuinfo, num_procs);
+++	if (numa_node < 0) {
+++		/* No NUMA in sysfs, or the CPU was not found in cpuinfo.
+++		 * Assume the ids match, as before.
+++		 */
+++		pr_debug("No NUMA node found for CPU node %d, using node%d\n",
+++			 node, node);
+++		numa_node = node;
+++	} else {
+++		pr_debug("CPU node %d (cpu_core_id_base %u) is NUMA node %d\n",
+++			 node, tbl->node.CComputeIdLo, numa_node);
+++	}
++ 
++ 	tbl->node.NumCaches = topology_create_temp_cpu_cache_list(
++-					node, cpuinfo, &cpu_ci_list);
+++					node, numa_node, cpuinfo, &cpu_ci_list);
++ 	if (!tbl->node.NumCaches) {
++ 		/* For "Intel Meteor lake Mobile", the cache info is not in sysfs,
++ 		 * That means /sys/devices/system/node/node%d/%s/cache is not exist.
++ 		 * here AMD will not black this issue.
++ 		 */
++-		pr_debug("CPU cache info is not available for node %d \n", node);
+++		pr_debug("CPU cache info is not available for node %d (NUMA node %d)\n",
+++			 node, numa_node);
++ 		goto exit;
++ 	}
++ 
++@@ -2029,7 +2086,7 @@ retry:
++ 				}
++ 			} else if (!temp_props[i].node.KFDGpuID) { /* a CPU node */
++ 				ret = topology_get_cpu_cache_props(
++-						i, cpuinfo, &temp_props[i]);
+++						i, cpuinfo, num_procs, &temp_props[i]);
++ 				if (ret != HSAKMT_STATUS_SUCCESS) {
++ 					free_properties(temp_props, i + 1);
++ 					goto err;
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0025-libhsakmt-no-error-for-missing-physical_line_partition.patch rocr-runtime-7.2.4+dfsg/debian/patches/0025-libhsakmt-no-error-for-missing-physical_line_partition.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0025-libhsakmt-no-error-for-missing-physical_line_partition.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0025-libhsakmt-no-error-for-missing-physical_line_partition.patch	2026-12-06 03:13:21.000000000 +0000
+@@ -0,0 +1,40 @@
++Description: libhsakmt: don't log an error for a missing physical_line_partition
++ get_cpu_cache_info() reads index*/physical_line_partition for every CPU
++ cache. The kernel creates that sysfs file only when the architecture
++ fills in the field. x86 does. POWER does not, and neither do the other
++ architectures checked. On POWER9, every CPU agent logs
++ "Failed to open .../physical_line_partition" at error level twice per
++ SMT4 core. That is 32 error lines on a 2-socket system, and they look
++ like a real failure in HSAKMT_DEBUG_LEVEL logs.
++ .
++ Read the file only if it exists. CacheLinesPerTag stays 0, the value it
++ already had when the read failed, so the topology does not change.
++ .
++ Tested on a Raptor Talos II (2x POWER9): the messages are gone from
++ HSAKMT_DEBUG_LEVEL=7 rocminfo output and the rocminfo output is the
++ same.
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/libhsakmt/0003-UPSTREAMABLE-libhsakmt-don-t-log-an-error-for-a-miss.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/libhsakmt/src/topology.c
+++++ rocr-runtime-7.2.4+dfsg/libhsakmt/src/topology.c
++@@ -564,9 +564,13 @@ static int get_cpu_cache_info(const char
++ 		/* CacheAssociativity */
++ 		snprintf(path, 256, "%s/index%d/ways_of_associativity", prefix, idx);
++ 		fscanf_dec(path, &this_cache->CacheAssociativity);
++-		/* CacheLinesPerTag */
+++		/* CacheLinesPerTag. The kernel creates this file only when
+++		 * the architecture fills it in (x86 does, POWER does not), so a
+++		 * missing file is not an error.
+++		 */
++ 		snprintf(path, 256, "%s/index%d/physical_line_partition", prefix, idx);
++-		fscanf_dec(path, &this_cache->CacheLinesPerTag);
+++		if (!access(path, R_OK))
+++			fscanf_dec(path, &this_cache->CacheLinesPerTag);
++ 		/* CacheSiblings */
++ 		snprintf(path, 256, "%s/index%d/shared_cpu_map", prefix, idx);
++ 		fscanf_str(path, str, sizeof(str));
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0026-backport-use-os-pagesize-instead-of-4096.patch rocr-runtime-7.2.4+dfsg/debian/patches/0026-backport-use-os-pagesize-instead-of-4096.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0026-backport-use-os-pagesize-instead-of-4096.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0026-backport-use-os-pagesize-instead-of-4096.patch	2026-12-06 03:13:43.000000000 +0000
+@@ -0,0 +1,109 @@
++Description: use os::PageSize() instead of a hard-coded 4096
++ ROCr assumed 4 KiB pages in the GPU agent's allocators (scratch sizes and
++ an alignment assertion) and in the range arithmetic of the IPC and SVM
++ paths. The default Debian ppc64el kernel flavour has 64 KiB pages.
++ .
++ Both upstream commits of the pull request, squashed. The hunks apply to
++ 7.2.4 with offsets only (the surrounding code moved upstream); no line of
++ the change itself was edited.
++ .
++ This is half of what a 64 KiB page kernel needs; the other half is not
++ upstream yet, see
++ 0027-allow-page-size-alignment-in-system-allocator.patch.
++Author: Ben Richard <ben.richard@amd.com>
++Origin: backport, https://github.com/ROCm/rocm-systems/commit/11c9fb6543a64ecb08fc35734d2af8a170e05644
++Bug: https://github.com/ROCm/rocm-systems/pull/7276
++Last-Update: 2026-12-06
++---
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/amd_gpu_agent.cpp
++@@ -1884,7 +1884,7 @@ void GpuAgent::AcquireQueueMainScratch(S
++   if (large) scratch.main_size = scratch.dispatch_size;
++ 
++   // Ensure mapping will be in whole pages.
++-  scratch.main_size = AlignUp(scratch.main_size, 4096);
+++  scratch.main_size = AlignUp(scratch.main_size, os::PageSize());
++ 
++   /*
++   Sequence of attempts is:
++@@ -2026,7 +2026,7 @@ void GpuAgent::AcquireQueueAltScratch(Sc
++   ScopedAcquire<KernelMutex> lock(&scratch_lock_);
++ 
++   // Ensure mapping will be in whole pages.
++-  scratch.alt_size = AlignUp(scratch.alt_size, 4096);
+++  scratch.alt_size = AlignUp(scratch.alt_size, os::PageSize());
++ 
++   /*
++   Sequence of attempts is:
++@@ -2487,7 +2487,7 @@ void GpuAgent::InitAllocators() {
++     if (pool->kernarg()) {
++       system_allocator_ = [pool](size_t size, size_t alignment,
++                                  MemoryRegion::AllocateFlags alloc_flags) -> void* {
++-        assert(alignment <= 4096);
+++        assert(alignment <= os::PageSize());
++         void* ptr = nullptr;
++         return (HSA_STATUS_SUCCESS ==
++                 core::Runtime::runtime_singleton_->AllocateMemory(pool, size, alloc_flags, &ptr))
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/runtime.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
++@@ -1336,7 +1336,7 @@ hsa_status_t Runtime::IPCCreate(void* pt
++   static_assert(sizeof(hsa_amd_ipc_memory_t) == sizeof(HsaSharedMemoryHandle),
++                 "Thunk IPC mismatch.");
++ 
++-  static const size_t pageSize = 4096;
+++  const size_t pageSize = os::PageSize();
++ 
++   // Reject sharing allocations larger than ~8TB due to thunk limitations.
++   if (len > 0x7FFFFFFF000ull) return HSA_STATUS_ERROR_INVALID_ARGUMENT;
++@@ -3078,8 +3078,9 @@ hsa_status_t Runtime::SetSvmAttrib(void*
++   if (clear_flags) attribs.push_back(kmtPair(HSA_SVM_ATTR_CLR_FLAGS, clear_flags));
++   if (set_flags) attribs.push_back(kmtPair(HSA_SVM_ATTR_SET_FLAGS, set_flags));
++ 
++-  uint8_t* base = AlignDown((uint8_t*)ptr, 4096);
++-  uint8_t* end = AlignUp((uint8_t*)ptr + size, 4096);
+++  const size_t pageSize = os::PageSize();
+++  uint8_t* base = AlignDown((uint8_t*)ptr, pageSize);
+++  uint8_t* end = AlignUp((uint8_t*)ptr + size, pageSize);
++   size_t len = end - base;
++   HSAKMT_STATUS error = HSAKMT_CALL(hsaKmtSVMSetAttr(base, len, attribs.size(), &attribs[0]));
++   if (error != HSAKMT_STATUS_SUCCESS)
++@@ -3163,8 +3164,9 @@ hsa_status_t Runtime::GetSvmAttrib(void*
++     attribs.push_back(kmtPair(HSA_SVM_ATTR_SET_FLAGS, 0));
++   }
++ 
++-  uint8_t* base = AlignDown((uint8_t*)ptr, 4096);
++-  uint8_t* end = AlignUp((uint8_t*)ptr + size, 4096);
+++  const size_t pageSize = os::PageSize();
+++  uint8_t* base = AlignDown((uint8_t*)ptr, pageSize);
+++  uint8_t* end = AlignUp((uint8_t*)ptr + size, pageSize);
++   size_t len = end - base;
++   if (attribs.size() != 0) {
++     HSAKMT_STATUS error = HSAKMT_CALL(hsaKmtSVMGetAttr(base, len, attribs.size(), &attribs[0]));
++@@ -3247,8 +3249,9 @@ hsa_status_t Runtime::GetSvmAttrib(void*
++ hsa_status_t Runtime::SvmPrefetch(void* ptr, size_t size, hsa_agent_t agent,
++                                   uint32_t num_dep_signals, const hsa_signal_t* dep_signals,
++                                   hsa_signal_t completion_signal) {
++-  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, 4096));
++-  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, 4096);
+++  const size_t pageSize = os::PageSize();
+++  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, pageSize));
+++  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, pageSize);
++   size_t len = end - base;
++ 
++   PrefetchOp* op = new PrefetchOp();
++@@ -3383,8 +3386,9 @@ hsa_status_t Runtime::SvmPrefetch(void*
++ }
++ 
++ Agent* Runtime::GetSVMPrefetchAgent(void* ptr, size_t size) {
++-  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, 4096));
++-  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, 4096);
+++  const size_t pageSize = os::PageSize();
+++  uintptr_t base = reinterpret_cast<uintptr_t>(AlignDown(ptr, pageSize));
+++  uintptr_t end = AlignUp(reinterpret_cast<uintptr_t>(ptr) + size, pageSize);
++ 
++   std::vector<std::pair<uintptr_t, uintptr_t>> holes;
++ 
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/0027-allow-page-size-alignment-in-system-allocator.patch rocr-runtime-7.2.4+dfsg/debian/patches/0027-allow-page-size-alignment-in-system-allocator.patch
+--- rocr-runtime-7.2.4+dfsg/debian/patches/0027-allow-page-size-alignment-in-system-allocator.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/0027-allow-page-size-alignment-in-system-allocator.patch	2026-12-06 03:13:43.000000000 +0000
+@@ -0,0 +1,35 @@
++Description: allow page-size alignment in the default system allocator
++ The default system allocator asserts "alignment <= 4096". Its memory comes
++ from a KFD system memory pool and is page aligned, so the limit that the
++ allocator can honour is the page size, not 4096. Callers ask for page
++ alignment, which on a 64 KiB page kernel (the default Debian ppc64el
++ flavour) is 65536. Debian builds ROCr with assertions enabled, so every HIP
++ program aborted at start-up there:
++ .
++   runtime.cpp:216: rocr::core::Runtime::RegisterAgent(...)::<lambda(...)>:
++   Assertion `alignment <= 4096' failed.
++ .
++ rocminfo does not reach this code, so it only shows up once HIP runs.
++ Upstream builds with NDEBUG and still has the 4096 on its develop branch
++ (2026-12-06); upstream pull request 7276 (the previous patch) changed the
++ same assertion in the GPU agent's allocator but not this one.
++ .
++ Seen on a Raptor Talos II (2x POWER9) with linux 7.3.4 powerpc64le-64k and
++ a Radeon AI PRO R9700.
++Author: Scott Boudreaux
++Forwarded: no
++Last-Update: 2026-12-06
++---
++Index: rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
++===================================================================
++--- rocr-runtime-7.2.4+dfsg.orig/runtime/hsa-runtime/core/runtime/runtime.cpp
+++++ rocr-runtime-7.2.4+dfsg/runtime/hsa-runtime/core/runtime/runtime.cpp
++@@ -213,7 +213,7 @@ void Runtime::RegisterAgent(Agent* agent
++         if (pool->kernarg()) {
++           system_allocator_ = [pool](size_t size, size_t alignment,
++                                      MemoryRegion::AllocateFlags alloc_flags, int agent_node_id) -> void* {
++-            assert(alignment <= 4096);
+++            assert(alignment <= os::PageSize());
++             void* ptr = NULL;
++             return (HSA_STATUS_SUCCESS ==
++                     core::Runtime::runtime_singleton_->AllocateMemory(pool, size, alloc_flags,
+diff -Nru rocr-runtime-7.2.4+dfsg/debian/patches/series rocr-runtime-7.2.4+dfsg/debian/patches/series
+--- rocr-runtime-7.2.4+dfsg/debian/patches/series	2026-05-20 23:32:20.000000000 +0000
++++ rocr-runtime-7.2.4+dfsg/debian/patches/series	2026-12-06 03:13:43.000000000 +0000
+@@ -12,3 +12,11 @@
+ 0017-enable-building-rocrtst-as-part-of-rocr.patch
+ 0018-tests-data-path-via-env.patch
+ 0019-fix-test-verbosity-0.patch
++0020-backport-skip-ppc64-vdso-in-tools-lib-scan.patch
++0021-ppc64el-use-sync-for-device-store-fences.patch
++0022-ppc64el-fence-intercept-queue-invalidations.patch
++0023-libhsakmt-parse-proc-cpuinfo-per-architecture.patch
++0024-libhsakmt-numa-node-of-cpu-node-from-its-cpus.patch
++0025-libhsakmt-no-error-for-missing-physical_line_partition.patch
++0026-backport-use-os-pagesize-instead-of-4096.patch
++0027-allow-page-size-alignment-in-system-allocator.patch

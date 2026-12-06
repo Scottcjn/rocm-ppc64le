@@ -1,0 +1,119 @@
+diff -Nru rocm-hipamd-7.2.4/debian/changelog rocm-hipamd-7.2.4/debian/changelog
+--- rocm-hipamd-7.2.4/debian/changelog	2026-10-09 14:59:34.000000000 +0000
++++ rocm-hipamd-7.2.4/debian/changelog	2026-12-06 03:14:49.000000000 +0000
+@@ -1,3 +1,16 @@
++rocm-hipamd (7.2.4-1~exp3~ppc64el1) UNRELEASED; urgency=medium
++
++  * d/patches: add 0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-
++    to.patch: on hosts where KFD only reports the GPU's direct CPU link
++    (two-socket POWER9), HIP picked the socket the GPU is not attached
++    to, which also gave isLargeBar=0 and hostNativeAtomicSupported=1 on
++    a link without PCIe atomics
++  * d/patches: 0017-fix-memory-barriers-for-arm64-and-ppc64.patch: use
++    sync instead of eieio on ppc64; eieio does not order write-combined
++    stores
++
++ -- Scott Boudreaux <121303252+Scottcjn@users.noreply.github.com>  Sun, 06 Dec 2026 03:14:49 +0000
++
+ rocm-hipamd (7.2.4-1~exp2) experimental; urgency=medium
+ 
+   [ Miguel Garcia ]
+diff -Nru rocm-hipamd-7.2.4/debian/patches/0017-fix-memory-barriers-for-arm64-and-ppc64.patch rocm-hipamd-7.2.4/debian/patches/0017-fix-memory-barriers-for-arm64-and-ppc64.patch
+--- rocm-hipamd-7.2.4/debian/patches/0017-fix-memory-barriers-for-arm64-and-ppc64.patch	2026-10-09 14:20:56.000000000 +0000
++++ rocm-hipamd-7.2.4/debian/patches/0017-fix-memory-barriers-for-arm64-and-ppc64.patch	2026-12-06 03:14:49.000000000 +0000
+@@ -2,8 +2,21 @@
+ Date: Sat, 25 Oct 2025 21:38:42 +0000
+ Subject: fix memory barriers for arm64 and ppc64
+ 
++2026-12-05, Scott Boudreaux: on ppc64 use sync, not eieio, in place of
++_mm_sfence(). Both sites store to device memory that may be mapped
++write-combined (the kernel argument buffer, the graph sentinel) after
++stores to normal memory. eieio orders stores only within cacheable
++storage or within cache-inhibited and guarded storage; it does not order
++across the two and does not order write-combined (non-guarded) storage, so
++it is not an sfence replacement here. sync is what the Linux kernel uses
++for wmb() on POWER. Run on a Talos II (POWER9) with a Radeon AI PRO R9700:
++these paths are only reached with DeviceKernelArgsReadback / graph
++readback, which the HIP tests run so far did not select, so the change is
++by review. rocr-runtime gets the same fix in
++0021-ppc64el-use-sync-for-device-store-fences.patch.
++
+ Forwarded: no
+-Last-Update: 2026-06-11
++Last-Update: 2026-12-05
+ ---
+  hipamd/src/hip_graph_internal.cpp | 12 ++++++++++++
+  rocclr/device/rocm/rocvirtual.cpp | 12 ++++++++++++
+@@ -22,7 +35,7 @@
+ +#elif defined(__aarch64__) || defined(_M_ARM64)
+ +      asm volatile("dsb st" ::: "memory");
+ +#elif defined(__ppc__) || defined(__powerpc__) || defined(__powerpc64__)
+-+      asm volatile("eieio" ::: "memory");
+++      asm volatile("sync" ::: "memory");
+ +#endif
+        *sentinel_ptr = kSentinel;
+ +#if defined(__x86_64__) || defined(_M_X64)
+@@ -48,7 +61,7 @@
+ +#elif defined(__aarch64__) || defined(_M_ARM64)
+ +          asm volatile("dsb st" ::: "memory");
+ +#elif defined(__ppc__) || defined(__powerpc__) || defined(__powerpc64__)
+-+          asm volatile("eieio" ::: "memory");
+++          asm volatile("sync" ::: "memory");
+ +#endif
+          *(argBuffer + argSize - 1) = *(parameters + argSize - 1);
+ +#if defined(__x86_64__) || defined(_M_X64)
+diff -Nru rocm-hipamd-7.2.4/debian/patches/0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-to.patch rocm-hipamd-7.2.4/debian/patches/0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-to.patch
+--- rocm-hipamd-7.2.4/debian/patches/0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-to.patch	1970-01-01 00:00:00.000000000 +0000
++++ rocm-hipamd-7.2.4/debian/patches/0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-to.patch	2026-12-06 03:14:49.000000000 +0000
+@@ -0,0 +1,43 @@
++Description: do not pick a CPU NUMA node the GPU has no link to
++ Device::setupCpuAgent() picks the CPU agent with the smallest link distance
++ to the GPU. findLinkInfo() reports distance 0 when ROCr returns 0 link hops,
++ which is meant for a pool on the GPU itself. For a CPU pool it means there
++ is no link at all. On a 2-socket POWER9 (Talos II), KFD only creates the
++ GPU<->socket0 io_link (no ACPI CRAT, so no CPU-CPU links and no indirect
++ links), so socket1 (NUMA node 8) got distance 0 and was chosen over the
++ socket the GPU is attached to. Consequences seen on gfx1201:
++  - hipHostMalloc and runtime staging buffers land on the remote socket;
++  - isLargeBar = 0 although the 32 GB BAR is fully visible (the VRAM pool is
++    NEVER_ALLOWED for the unlinked CPU agent);
++  - pcie_atomics_ = true (hostNativeAtomicSupported = 1) although the
++    GPU->host link reports no 32/64-bit atomics (PHB4 has no AtomicOp
++    completer), which would enable hostcall on a link that cannot do it.
++ Skip CPU agents with <= 0 hops.
++Author: Scott Boudreaux
++Origin: other, https://github.com/Scottcjn/rocm-ppc64le/blob/main/patches/clr/0001-UPSTREAMABLE-clr-do-not-pick-a-CPU-NUMA-node-the-GPU.patch
++Forwarded: no
++Last-Update: 2026-12-05
++---
++Index: rocm-hipamd-7.2.4/rocclr/device/rocm/rocdevice.cpp
++===================================================================
++--- rocm-hipamd-7.2.4.orig/rocclr/device/rocm/rocdevice.cpp
+++++ rocm-hipamd-7.2.4/rocclr/device/rocm/rocdevice.cpp
++@@ -162,6 +162,18 @@ void Device::setupCpuAgent() {
++   uint32_t index = 0;  // 0 as default
++   auto size = cpu_agents_.size();
++   for (uint32_t i = 0; i < size; i++) {
+++    // A CPU memory pool is never local to a GPU agent, so 0 hops cannot mean "same agent" here:
+++    // it means ROCr has no link from this GPU to that CPU node. That happens on multi-socket hosts
+++    // where KFD only reports the GPU's direct link (no ACPI CRAT CPU-CPU links, e.g. POWER9), and
+++    // findLinkInfo() would turn it into distance 0, making the unlinked (remote) socket look
+++    // closest. Skip such nodes; index stays 0 if no CPU node has a link.
+++    int32_t hops = 0;
+++    if ((Hsa::agent_memory_pool_get_info(bkendDevice_, cpu_agents_[i].fine_grain_pool,
+++                                         HSA_AMD_AGENT_MEMORY_POOL_INFO_NUM_LINK_HOPS,
+++                                         &hops) != HSA_STATUS_SUCCESS) ||
+++        (hops <= 0)) {
+++      continue;
+++    }
++     std::vector<amd::Device::LinkAttrType> link_attrs;
++     link_attrs.push_back(std::make_pair(LinkAttribute::kLinkDistance, 0));
++     if (findLinkInfo(cpu_agents_[i].fine_grain_pool, &link_attrs)) {
+diff -Nru rocm-hipamd-7.2.4/debian/patches/series rocm-hipamd-7.2.4/debian/patches/series
+--- rocm-hipamd-7.2.4/debian/patches/series	2026-10-09 14:23:10.000000000 +0000
++++ rocm-hipamd-7.2.4/debian/patches/series	2026-12-06 03:14:49.000000000 +0000
+@@ -20,3 +20,4 @@
+ 0026-hip-embed-pch-stable-cwd.patch
+ 0027-fix-hip-clang-root-for-debian-layout.patch
+ 0030-remove-__noinline__-keyword.patch
++0031-do-not-pick-a-cpu-numa-node-the-gpu-has-no-link-to.patch

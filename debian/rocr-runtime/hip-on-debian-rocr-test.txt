@@ -1,0 +1,85 @@
+# 2026-12-06T07:31:31Z kernel 7.3.4+deb13-powerpc64le-64k
+ii  libamdhip64-7:ppc64el              7.2.4-1~exp2                   ppc64el      HIP runtime for AMD GPUs - library
+	libamdhip64.so.7 => /usr/lib/powerpc64le-linux-gnu/libamdhip64.so.7 (0x00007fffa5000000)
+	libhsa-runtime64.so.1 => /root/debpkg/rocr-runtime/scratch/usr/lib/powerpc64le-linux-gnu/libhsa-runtime64.so.1 (0x00007fffa4420000)
+## vadd
+Warning: Resource leak detected by SharedSignalPool, 1 Signals leaked.
+vectorAdd N=67108864 kernel 7.259 ms, mismatches=0
+VADD PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /root/debpkg/rocr-runtime/scratch/usr/lib/powerpc64le-linux-gnu/libhsa-runtime64.so.1.18.0
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamdhip64.so.7.2.53211
+rc=0
+## stress 200000 50000 3, HSA_ALLOCATE_QUEUE_DEV_MEM=0
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff7ee00000 owner=CPU(system mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff7e600000 owner=CPU(system mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff7ec00000 owner=CPU(system mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff7ea00000 owner=CPU(system mem)
+Warning: Resource leak detected by SharedSignalPool, 1 Signals leaked.
+HSA_ALLOCATE_QUEUE_DEV_MEM=0
+round0 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  561.1 ms, 2.81 us/dispatch
+round0 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1348.6 ms, 6.74 us/dispatch
+round1 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  543.2 ms, 2.72 us/dispatch
+round1 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1364.8 ms, 6.82 us/dispatch
+round2 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  560.8 ms, 2.80 us/dispatch
+round2 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1329.2 ms, 6.65 us/dispatch
+STRESS PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /root/debpkg/rocr-runtime/scratch/usr/lib/powerpc64le-linux-gnu/libhsa-runtime64.so.1.18.0
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamdhip64.so.7.2.53211
+rc=0
+## stress 200000 50000 3, HSA_ALLOCATE_QUEUE_DEV_MEM=1
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff83e00000 owner=GPU(device mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff82e00000 owner=GPU(device mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff82600000 owner=GPU(device mem)
+[qshim] hsa_queue_create size=16384 pkts ring=0x7fff82400000 owner=GPU(device mem)
+Warning: Resource leak detected by SharedSignalPool, 1 Signals leaked.
+HSA_ALLOCATE_QUEUE_DEV_MEM=1
+round0 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  546.6 ms, 2.73 us/dispatch
+round0 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1383.6 ms, 6.92 us/dispatch
+round1 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  550.1 ms, 2.75 us/dispatch
+round1 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1381.1 ms, 6.91 us/dispatch
+round2 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  546.1 ms, 2.73 us/dispatch
+round2 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1361.2 ms, 6.81 us/dispatch
+STRESS PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /root/debpkg/rocr-runtime/scratch/usr/lib/powerpc64le-linux-gnu/libhsa-runtime64.so.1.18.0
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamdhip64.so.7.2.53211
+rc=0
+## memcpy_rt
+Warning: Resource leak detected by SharedSignalPool, 1 Signals leaked.
+pageable    1024 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable    1024 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable    1024 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+MEMCPY PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /root/debpkg/rocr-runtime/scratch/usr/lib/powerpc64le-linux-gnu/libhsa-runtime64.so.1.18.0
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamdhip64.so.7.2.53211
+rc=0
