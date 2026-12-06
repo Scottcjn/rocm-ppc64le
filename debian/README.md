@@ -2,7 +2,7 @@
 
 Goal: ROCm working out of the box on Debian ppc64el (POWER9 + current AMD GPUs), in the Debian archive.
 
-**Status:** rocr-runtime and rocm-hipamd build with `dpkg-buildpackage` on ppc64el and pass GPU tests; rocblas is a test build (smoke 37/37); hipblas is source-only. See [BUILD-STATUS.md](BUILD-STATUS.md). Nothing is uploaded.
+**Status:** rocr-runtime and rocm-hipamd build with `dpkg-buildpackage` on ppc64el and pass GPU tests; rocblas is a test build (smoke 37/37); hipblas builds and its installed packages pass hipblas-test (quick 43,739 + pre_checkin 2,460, 0 failures). See [BUILD-STATUS.md](BUILD-STATUS.md). Nothing is uploaded.
 
 Context: the Debian ROCm team removed ppc64el from the math libraries in Dec 2025 "until we have evidence that they work on that platform" ([#1122634](https://bugs.debian.org/1122634)). The root blocker for rocblas/rocfft on ppc64el is [llvm#168727](https://github.com/llvm/llvm-project/issues/168727) ([#1121021](https://bugs.debian.org/1121021), [#1120438](https://bugs.debian.org/1120438)).
 

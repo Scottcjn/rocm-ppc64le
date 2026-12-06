@@ -1,0 +1,2 @@
+running with root privileges is not recommended!
+lintian_rc=0

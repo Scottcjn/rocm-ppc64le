@@ -21,7 +21,7 @@ Files here: `packages/<source>/` holds the source debdiff against the archive ve
 | rocr-runtime (includes libhsakmt) | 7.2.4+dfsg-1~exp2~ppc64el1 | **yes**, `dpkg-buildpackage -us -uc -b` | **yes**: rocminfo, HIP vectorAdd, dispatch stress (both ring modes), memcpy round trips | binary: clean. source: 1 E + 2 W, none from the new patches (below) |
 | rocm-hipamd (clr) | 7.2.4-1~exp3~ppc64el1 | **yes**, `-b` | **yes**: same HIP tests on the new ROCr, plus `HIP_FORCE_DEV_KERNARG=1` stress | binary: 6 W, all in files this change does not touch. source: 2 W (NMU) |
 | rocblas | 7.2.4-1~exp2~ppc64el1 | **test build only**: 2 GPU targets, no clients, no docs, `-d` (details below) | **yes**: 37-check smoke test, 0 failures | binary: 1 W. source: below |
-| hipblas | 7.2.4-1~exp2~ppc64el1 | **no** (source package only) | no | not run |
+| hipblas | 7.2.4-1~exp2~ppc64el1 | **yes**, `-B` (solver API off on ppc64el) | **yes**: installed debs, hipblas-test quick 43,739 + pre_checkin 2,460, 0 failures | binary: 0 tags (`-I --pedantic`) |
 | hipblaslt | not changed | no | no | - |
 | llvm-toolchain-22 | not changed | no | no | - |
 
@@ -171,14 +171,43 @@ Things a reviewer should know:
 
 ## hipblas 7.2.4-1~exp2~ppc64el1
 
-Draft applied: `ppc64el` on the four arch-dependent binaries, `librocsolver-dev [!ppc64el]`, solver
-API and solver tests off on ppc64el in `d/rules`. `dpkg-source -b` OK.
-`dpkg-checkbuilddeps` in the chroot, missing: `libhipblas-common-dev (>= 7.2.0~)` (7.2.4 is in
-experimental, installable), `librocblas-dev (>= 7.2.0~)` (needs our rocblas build installed
-system-wide, which the box rules do not allow), plus documentation packages for the arch-all build.
-**Not built.** Its clients also need g++ as host compiler (noted in the draft's `d/rules` comment).
-Open question for the team: is a ppc64el hipblas without the solver API acceptable, or should it wait
-for rocsolver?
+Changes: `ppc64el` on the four arch-dependent binaries, `librocsolver-dev [!ppc64el]`, solver API
+and solver tests off on ppc64el in `d/rules`, and the 52 solver symbols in `libhipblas3.symbols`
+tagged `(arch=!ppc64el)` (the first build failed in `dh_makeshlibs` on exactly those 52; the list is
+the `+#MISSING` lines of that log). Debdiff: [`hipblas/`](hipblas/).
+
+Built 2026-12-06 in the sid chroot, `dpkg-buildpackage -B`, `nocheck` (the package's own GPU test
+step would have run without our GPU lock). Build deps: `libhipblas-common-dev 7.2.4-1~exp1` from
+experimental (already built for ppc64el there), our `librocblas-dev` (the test build above), our
+`libroctx-dev`. Seven debs (library, -dev, -tests, -bench, three dbgsym). lintian `-I --pedantic` on
+the binary .changes: no tags. Source package rebuilt from a clean copy, `dpkg-source` OK.
+
+Tests, from the **installed packages** (ldd: `libhipblas.so.3` and `librocblas.so.5` from `/usr/lib`),
+on the R9700, our ROCr + clr:
+
+| Run | Result |
+|---|---|
+| `hipblas-test --gtest_filter=*quick*-*known_bug*` | 43,739 passed, 0 failed (121 s) |
+| `hipblas-test --gtest_filter=*pre_checkin*-*known_bug*` | 2,460 passed, 0 failed |
+| `hipblas-bench` sgemm f32 4096^3, `-v 1` | 13,445 GFLOPS, norm error 3.0e-6 |
+
+`libhipblas3-tests-data` is arch:all and not produced by `-B`; the archive's 7.2.4-1~exp1 copy was
+installed, its `hipblas_gtest.data` is byte-identical to the one our build produced. pre_checkin
+prints 34 `hipErrorOutOfMemory` lines from `hipGetLastError`, all in `bad_arg` tests that pass; not
+investigated. Open question for the team still stands: is hipblas without the solver API acceptable
+on ppc64el until rocsolver builds there?
+
+### rocblas-test on the same box (library built with hipBLASLt, not the package)
+
+`*quick*-*known_bug*`: 379,512 passed, 0 failed. A focused set: 82,079 passed, 0 failed.
+`*pre_checkin*-*known_bug*` aborts in `pre_checkin_blas1_graph_check_f32_r_20000_1` for asum and
+nrm2 (3/3). Cause, as far as we can tell: HIP graph memory nodes use virtual-memory mapping
+(`HIP_MEM_POOL_USE_VM=1`), ROCr maps through `amdgpu_bo_va_op` and does not wait for the page-table
+update, and off x86_64 amdgpu updates compute page tables with the copy engine (asynchronously), so
+kernels can run before the mapping exists (GPU page fault). A plain HIP VMM test (`hipMemMap` then a
+kernel, in a loop) faults within 1-36 iterations; with a 1 ms gap it does not fault but returns wrong
+data. `HIP_MEM_POOL_USE_VM=0` makes the rocBLAS graph test pass. Not ppc64el-specific in principle
+(any non-x86 host); not yet checked on x86 or on a 4k-page kernel. Not reported upstream yet.
 
 ## hipblaslt (not changed, not built)
 

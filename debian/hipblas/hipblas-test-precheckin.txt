@@ -1,0 +1,100 @@
+### start 2026-12-06T18:18:01Z load=1.05 1.07 0.97
+hipBLAS version 3.2.0.
+Query device success: there are 1 devices 
+Device ID 0 : AMD Radeon AI PRO R9700 ------------------------------------------------------
+with 34.2 GB memory, clock rate 2350MHz @ computing capability 12.0 
+maxGridDimX 2147483647, sharedMemPerBlock 65.5 KB, maxThreadsPerBlock 1024, warpSize 32
+-------------------------------------------------------------------------
+info: parsing of test data may take a couple minutes before any test output appears...
+
+Warning: hip can't allocate 97796 bytes (0 GB)
+hipGetLastError at end of test: blas3/pre_checkin_trsm_ex_bad_arg_a_type_f32_r_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 97796 bytes (0 GB)
+hipGetLastError at end of test: blas3/pre_checkin_trsm_ex_bad_arg_a_type_f32_r_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 223944 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f32_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+Warning: hip can't allocate 447888 bytes (0 GB)
+hipGetLastError at end of test: blas2/pre_checkin_hpr_strided_batched_bad_arg_a_type_f64_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f32_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_F
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_C
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_F64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+hipGetLastError at end of test: blas2/pre_checkin_hpmv_batched_bad_arg_a_type_f64_c_C64
+hipBLAS error from hip error code: 'hipErrorOutOfMemory':2
+[==========] 2460 tests from 183 test suites ran. (5480 ms total)
+[  PASSED  ] 2460 tests.
+hipBLAS version 3.2.0.
+command line: ./hipblas-test --gtest_filter=*pre_checkin*-*known_bug* --gtest_brief=1 
+### rc=0 end 2026-12-06T18:18:10Z load=1.12 1.08 0.97
