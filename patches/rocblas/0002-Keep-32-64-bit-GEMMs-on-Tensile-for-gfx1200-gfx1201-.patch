@@ -1,4 +1,4 @@
-From b93c00322a4c7b68a0650a49b3edbe915e3e99ef Mon Sep 17 00:00:00 2001
+From f134f49ef83edf5572ab0abebf9a3ee7e184f248 Mon Sep 17 00:00:00 2001
 From: elyan-bringup <bringup@localhost>
 Date: Sat, 5 Dec 2026 21:04:46 -0600
 Subject: [PATCH] Keep 32/64-bit GEMMs on Tensile for gfx1200/gfx1201 by
@@ -9,10 +9,10 @@ with BUILD_WITH_HIPBLASLT (isDefaultHipBLASLtArch()). The hipBLASLt
 7.2.4 gfx1201 library is tuned for 16-bit and 8-bit inputs (HHS, BBS,
 HSS, BSS and the F8/B8 variants); its f32 solutions are much slower
 than the rocBLAS Tensile kernels. Measured on a Radeon AI PRO R9700
-(gfx1201), sgemm N/T via hipblas-bench:
+(gfx1201), sgemm N/T via hipblas-bench (4096: -v 1 verified, 8192: unverified):
 
     n      Tensile (ROCBLAS_USE_HIPBLASLT=0)   hipBLASLt (default)
-    4096   20.1 TFLOPS                         6.1 TFLOPS
+    4096   21.7 TFLOPS                         12.5 TFLOPS
     8192   21.2 TFLOPS                         1.0 TFLOPS
 
 while f16/bf16 inputs with f32 compute go from 0.09-1.4 TFLOPS on the
