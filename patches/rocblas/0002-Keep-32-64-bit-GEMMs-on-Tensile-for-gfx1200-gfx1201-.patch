@@ -1,0 +1,48 @@
+From b93c00322a4c7b68a0650a49b3edbe915e3e99ef Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 21:04:46 -0600
+Subject: [PATCH] Keep 32/64-bit GEMMs on Tensile for gfx1200/gfx1201 by
+ default
+
+rocBLAS routes every GEMM on gfx1200/gfx1201 to hipBLASLt when built
+with BUILD_WITH_HIPBLASLT (isDefaultHipBLASLtArch()). The hipBLASLt
+7.2.4 gfx1201 library is tuned for 16-bit and 8-bit inputs (HHS, BBS,
+HSS, BSS and the F8/B8 variants); its f32 solutions are much slower
+than the rocBLAS Tensile kernels. Measured on a Radeon AI PRO R9700
+(gfx1201), sgemm N/T via hipblas-bench:
+
+    n      Tensile (ROCBLAS_USE_HIPBLASLT=0)   hipBLASLt (default)
+    4096   20.1 TFLOPS                         6.1 TFLOPS
+    8192   21.2 TFLOPS                         1.0 TFLOPS
+
+while f16/bf16 inputs with f32 compute go from 0.09-1.4 TFLOPS on the
+Tensile fallback kernels to 56-137 TFLOPS on hipBLASLt.
+
+useHipBLASLt() already keeps sizeof(Ti) >= 4 problems off hipBLASLt on
+gfx950 until tuning lands; apply the same rule to gfx1200 and gfx1201.
+ROCBLAS_USE_HIPBLASLT=1 still forces hipBLASLt for every type.
+---
+ library/src/tensile_host.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/library/src/tensile_host.cpp b/library/src/tensile_host.cpp
+index b0e72cc..910b4a6 100644
+--- a/library/src/tensile_host.cpp
++++ b/library/src/tensile_host.cpp
+@@ -1120,7 +1120,12 @@ bool useHipBLASLt(const RocblasContractionProblem<Ti, To, Tc>& prob)
+     if constexpr(sizeof(Ti) >= 4)
+     {
+         // TODO remove after tuning
+-        if(rocblas_internal_get_arch(prob.handle) == 950 && !prob.handle->isHipBLASLtForcedOn())
++        // gfx950, and gfx1200/gfx1201 whose hipBLASLt library is tuned only for
++        // 16-bit and 8-bit inputs: keep 32/64-bit GEMMs on Tensile unless
++        // ROCBLAS_USE_HIPBLASLT=1 forces hipBLASLt.
++        int arch = rocblas_internal_get_arch(prob.handle);
++        if((arch == 950 || arch == 1200 || arch == 1201)
++           && !prob.handle->isHipBLASLtForcedOn())
+         {
+             return false;
+         }
+-- 
+2.47.3
+

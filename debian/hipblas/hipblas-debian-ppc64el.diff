@@ -1,0 +1,82 @@
+diff -ruN a/hipblas/control b/hipblas/control
+--- a/hipblas/control	2026-06-19 04:10:34.000000000 -0500
++++ b/hipblas/control	2026-12-05 15:33:08.320818877 -0600
+@@ -21,7 +21,7 @@
+                liblapack-dev,
+                liblapack64-dev,
+                librocblas-dev (>=7.2.0~),
+-               librocsolver-dev (>=7.2.0~),
++               librocsolver-dev (>=7.2.0~) [!ppc64el],
+                python3,
+                python3-yaml,
+                rocm-cmake (>=7.2.0~)
+@@ -39,7 +39,7 @@
+ 
+ Package: libhipblas3
+ Section: libs
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Recommends: librocsolver0
+ Description: portable interface for GPU BLAS - library
+@@ -51,7 +51,7 @@
+ 
+ Package: libhipblas-dev
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: libamdhip64-dev (>=7.2.0~),
+          libhipblas-common-dev,
+          libhipblas3 (= ${binary:Version}),
+@@ -68,7 +68,7 @@
+ 
+ Package: libhipblas3-tests
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Build-Profiles: <!noinsttest>
+ Depends: libhipblas3 (= ${binary:Version}),
+          libhipblas3-tests-data,
+@@ -98,7 +98,7 @@
+ 
+ Package: libhipblas3-bench
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Build-Profiles: <!noinsttest>
+ Depends: libhipblas3 (= ${binary:Version}), ${misc:Depends}, ${shlibs:Depends}
+ Description: portable interface for GPU BLAS - benchmark binaries
+diff -ruN a/hipblas/rules b/hipblas/rules
+--- a/hipblas/rules	2026-06-19 04:10:34.000000000 -0500
++++ b/hipblas/rules	2026-12-05 15:33:08.320682186 -0600
+@@ -7,19 +7,28 @@
+ FEATURE_CHECK := $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON)
+ FEATURE_INSTTEST := $(if $(filter noinsttest,$(DEB_BUILD_PROFILES)),OFF,ON)
+ 
++# rocsolver is not built on ppc64el; build hipBLAS without the solver API there.
++# hipBLAS must stay on the default C++ compiler (g++): with hipcc as host compiler
++# "ostream << __half" in clients/include/argument_model.hpp is ambiguous.
++ifeq ($(DEB_HOST_ARCH),ppc64el)
++WITH_SOLVER = OFF
++else
++WITH_SOLVER = ON
++endif
++
+ CMAKE_FLAGS = \
+ 	-DCMAKE_BUILD_TYPE=Release \
+ 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
+ 	-DROCM_SYMLINK_LIBS=OFF \
+ 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
+ 	-DHIPBLAS_FIND_PACKAGE_LAPACK_CONFIG=OFF \
+-	-DBUILD_SOLVER_TESTS=ON \
++	-DBUILD_SOLVER_TESTS=$(WITH_SOLVER) \
+ 	-DBUILD_CLIENTS_TESTS=$(or $(filter ON,$(FEATURE_CHECK)),$(filter ON,$(FEATURE_INSTTEST)),OFF) \
+ 	-DBUILD_CLIENTS_BENCHMARKS=$(FEATURE_INSTTEST) \
+ 	-DBUILD_CLIENTS_SAMPLES=OFF \
+ 	-DLINK_BLIS=OFF \
+ 	-DINSTALL_TEST_DATA_DIR=/usr/libexec/rocm/libhipblas3-tests/data \
+-	-DBUILD_WITH_SOLVER=ON \
++	-DBUILD_WITH_SOLVER=$(WITH_SOLVER) \
+ 	-DHIP_PLATFORM=amd
+ 
+ %:

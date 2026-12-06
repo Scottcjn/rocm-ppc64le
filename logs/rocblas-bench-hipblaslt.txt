@@ -1,0 +1,50 @@
+### start 2026-12-06T02:45:46Z  02:45:46 up  9:37,  0 users,  load average: 7.11, 24.08, 25.23
+### load1=7.11 n=1024 cfg=-f gemm -r f32_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f32_r,N,T,1024,1024,1024,1,1024,1024,0,1024,7742.87, 45.3684, 277.35, 
+### load1=7.11 n=1024 cfg=-f gemm -r f16_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,N,T,1024,1024,1024,1,1024,1024,0,1024,64295.9, 188.367, 33.4, 
+### load1=7.11 n=1024 cfg=-f gemm_ex --a_type bf16_r --b_type bf16_r --c_type bf16_r --d_type bf16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+bf16_r,bf16_r,f32_r,N,T,1024,1024,1024,1,1024,1024,0,1024,0,0,56290.5, 329.827, 38.15, 
+### load1=7.11 n=1024 cfg=-f gemm_ex --a_type f16_r --b_type f16_r --c_type f16_r --d_type f16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,f16_r,f32_r,N,T,1024,1024,1024,1,1024,1024,0,1024,0,0,64392.3, 377.299, 33.35, 
+### load1=7.11 n=2048 cfg=-f gemm -r f32_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f32_r,N,T,2048,2048,2048,1,2048,2048,0,2048,16262.7, 47.6445, 1056.4, 
+### load1=7.11 n=2048 cfg=-f gemm -r f16_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,N,T,2048,2048,2048,1,2048,2048,0,2048,103618, 151.784, 165.8, 
+### load1=6.62 n=2048 cfg=-f gemm_ex --a_type bf16_r --b_type bf16_r --c_type bf16_r --d_type bf16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+bf16_r,bf16_r,f32_r,N,T,2048,2048,2048,1,2048,2048,0,2048,0,0,106873, 313.105, 160.75, 
+### load1=6.62 n=2048 cfg=-f gemm_ex --a_type f16_r --b_type f16_r --c_type f16_r --d_type f16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,f16_r,f32_r,N,T,2048,2048,2048,1,2048,2048,0,2048,0,0,103028, 301.839, 166.75, 
+### load1=6.62 n=4096 cfg=-f gemm -r f32_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f32_r,N,T,4096,4096,4096,1,4096,4096,0,4096,6056.25, 8.87146, 22693.8, 
+### load1=6.25 n=4096 cfg=-f gemm -r f16_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,N,T,4096,4096,4096,1,4096,4096,0,4096,136348, 99.8644, 1008, 
+### load1=6.25 n=4096 cfg=-f gemm_ex --a_type bf16_r --b_type bf16_r --c_type bf16_r --d_type bf16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+bf16_r,bf16_r,f32_r,N,T,4096,4096,4096,1,4096,4096,0,4096,0,0,137178, 200.945, 1001.9, 
+### load1=6.25 n=4096 cfg=-f gemm_ex --a_type f16_r --b_type f16_r --c_type f16_r --d_type f16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,f16_r,f32_r,N,T,4096,4096,4096,1,4096,4096,0,4096,0,0,136980, 200.654, 1003.35, 
+### load1=5.83 n=8192 cfg=-f gemm -r f32_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f32_r,N,T,8192,8192,8192,1,8192,8192,0,8192,1040.45, 0.76205, 1.05676e+06, 
+### load1=3.93 n=8192 cfg=-f gemm -r f16_r
+a_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,N,T,8192,8192,8192,1,8192,8192,0,8192,119791, 43.8687, 9178.6, 
+### load1=3.47 n=8192 cfg=-f gemm_ex --a_type bf16_r --b_type bf16_r --c_type bf16_r --d_type bf16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+bf16_r,bf16_r,f32_r,N,T,8192,8192,8192,1,8192,8192,0,8192,0,0,128736, 94.2888, 8540.85, 
+### load1=3.47 n=8192 cfg=-f gemm_ex --a_type f16_r --b_type f16_r --c_type f16_r --d_type f16_r --compute_type_gemm c32f
+a_type,c_type,compute_type,transA,transB,M,N,K,alpha,lda,ldb,beta,ldc,with_flags,flags,hipblas-Gflops,hipblas-GB/s,hipblas-us,
+f16_r,f16_r,f32_r,N,T,8192,8192,8192,1,8192,8192,0,8192,0,0,119741, 87.7006, 9182.45, 
+### end 2026-12-06T02:46:53Z  02:46:53 up  9:38,  0 users,  load average: 3.17, 19.60, 23.60

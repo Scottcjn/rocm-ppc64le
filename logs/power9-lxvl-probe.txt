@@ -1,0 +1,21 @@
+# 2026-12-06T02:59:00Z pagesize=65536 kernel=7.3.4+deb13-powerpc64le-64k  20:59:00 up 1 min,  1 user,  load average: 1.26, 0.45, 0.16
+# probe start
+# 2026-12-06T02:59:23Z pagesize=65536 kernel=7.3.4+deb13-powerpc64le-64k  20:59:23 up 1 min,  5 users,  load average: 1.25, 0.50, 0.19
+rep=3 mode=lxvl8 kind=lat n=200000000 cycles=8448346454 instr=1100140291 cyc_per_load=42.241
+rep=3 mode=lxvl8 kind=tput n=50000000 cycles=15839216515 instr=1350140044 cyc_per_load=39.598
+rep=3 mode=lxvl4 kind=lat n=200000000 cycles=8455833245 instr=1100140991 cyc_per_load=42.279
+rep=3 mode=lxvl4 kind=tput n=50000000 cycles=15769131429 instr=1350140736 cyc_per_load=39.422
+rep=3 mode=shim8 kind=lat n=200000000 cycles=5854677506 instr=1600141003 cyc_per_load=29.273
+rep=3 mode=shim8 kind=tput n=50000000 cycles=2857493317 instr=1850140794 cyc_per_load=7.143
+rep=3 mode=shim4 kind=lat n=200000000 cycles=10031834740 instr=1700141030 cyc_per_load=50.159
+rep=3 mode=shim4 kind=tput n=50000000 cycles=12638646208 instr=2200140805 cyc_per_load=31.596
+rep=3 mode=load8 kind=lat n=200000000 cycles=2653599566 instr=1300141094 cyc_per_load=13.267
+rep=3 mode=load8 kind=tput n=50000000 cycles=785041424 instr=1400140834 cyc_per_load=1.962
+rep=3 mode=load4 kind=lat n=200000000 cycles=2653611437 instr=1300141142 cyc_per_load=13.268
+rep=3 mode=load4 kind=tput n=50000000 cycles=785031310 instr=1400140898 cyc_per_load=1.962
+rep=3 mode=lxv kind=lat n=200000000 cycles=1800214682 instr=1100141162 cyc_per_load=9.001
+rep=3 mode=lxv kind=tput n=50000000 cycles=486894739 instr=1000140916 cyc_per_load=1.217
+rep=3 mode=lxsd kind=lat n=200000000 cycles=2000849252 instr=1100141196 cyc_per_load=10.004
+rep=3 mode=lxsd kind=tput n=50000000 cycles=625836759 instr=1350140951 cyc_per_load=1.564
+# probe end
+# 2026-12-06T03:00:43Z pagesize=65536 kernel=7.3.4+deb13-powerpc64le-64k  21:00:43 up 2 min,  6 users,  load average: 1.99, 0.88, 0.35

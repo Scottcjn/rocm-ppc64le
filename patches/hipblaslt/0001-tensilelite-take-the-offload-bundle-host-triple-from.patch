@@ -1,0 +1,152 @@
+From 1cda991e71e21f6b73c1c3dfdd6854852f8ef07c Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 15:45:34 -0600
+Subject: [PATCH] tensilelite: take the offload-bundle host triple from the
+ toolchain, not x86_64
+
+Bundler.compress() hard-coded host-x86_64-unknown-linux-gnu as the host
+entry of every compressed code object. On ppc64le and aarch64 hosts the
+bundle then names the wrong host. The HIP runtime only reads the hipv4-*
+entries, so this is a metadata bug rather than a load failure, but the
+bundles do not match what clang itself produces on the build host.
+
+Add hostTargetTriple(), which asks the ROCm Clang the toolchain already
+uses (-print-target-triple, cached per compiler path), pass the result
+to Bundler from makeAssemblyToolchain() and makeSourceToolchain(), and
+make compress() fail loudly instead of assuming x86_64 when no host
+triple was given.
+
+The same hard-coded triple exists in rocBLAS Tensile
+(Tensile/BuildCommands/SharedCommands.py, compressCodeObject).
+---
+ tensilelite/Tensile/Toolchain/Assembly.py  |  4 +--
+ tensilelite/Tensile/Toolchain/Component.py | 38 +++++++++++++++++++---
+ tensilelite/Tensile/Toolchain/Source.py    |  4 +--
+ 3 files changed, 38 insertions(+), 8 deletions(-)
+
+diff --git a/tensilelite/Tensile/Toolchain/Assembly.py b/tensilelite/Tensile/Toolchain/Assembly.py
+index a8b91e8..21fcef7 100644
+--- a/tensilelite/Tensile/Toolchain/Assembly.py
++++ b/tensilelite/Tensile/Toolchain/Assembly.py
+@@ -34,7 +34,7 @@ from Tensile.Common import print2
+ from Tensile.Common.Architectures import isaToGfx
+ from ..SolutionStructs import Solution
+ 
+-from .Component import Assembler, Linker, Bundler
++from .Component import Assembler, Linker, Bundler, hostTargetTriple
+ 
+ class AssemblyToolchain(NamedTuple):
+    assembler: Assembler
+@@ -45,7 +45,7 @@ class AssemblyToolchain(NamedTuple):
+ def makeAssemblyToolchain(assembler_path, bundler_path, co_version, build_id_kind="sha1", debug=False):
+    compiler = Assembler(assembler_path, co_version, debug)
+    linker = Linker(assembler_path, build_id_kind)
+-   bundler = Bundler(bundler_path)
++   bundler = Bundler(bundler_path, hostTargetTriple(assembler_path))
+    return AssemblyToolchain(compiler, linker, bundler)
+ 
+ 
+diff --git a/tensilelite/Tensile/Toolchain/Component.py b/tensilelite/Tensile/Toolchain/Component.py
+index bdfde79..854a92a 100644
+--- a/tensilelite/Tensile/Toolchain/Component.py
++++ b/tensilelite/Tensile/Toolchain/Component.py
+@@ -26,9 +26,10 @@ from os import name as os_name
+ from os import environ
+ from pathlib import Path
+ from re import search, IGNORECASE
++from functools import lru_cache
+ from shlex import split
+ from subprocess import check_output, STDOUT, CalledProcessError, PIPE, run
+-from typing import List
++from typing import List, Optional
+ 
+ from Tensile.Common import SemanticVersion, print2
+ from .Validators import ToolchainDefaults, validateToolchain
+@@ -90,6 +91,25 @@ def get_rocm_version() -> str:
+     return _getVersion(ToolchainDefaults.HIP_CONFIG, "--version", r'([\d.]+)')
+ 
+ 
++
++@lru_cache(maxsize=None)
++def hostTargetTriple(compiler_path: str) -> str:
++  """Returns the host target triple of the ROCm Clang building the library.
++
++  The host entry of an offload bundle must name the machine the library is
++  built for; it used to be hard-coded to x86_64-unknown-linux-gnu, which is
++  wrong on ppc64le and aarch64 hosts.
++
++  Raises:
++      RuntimeError: If the compiler cannot report its target triple.
++  """
++  triple = _invoke([str(compiler_path), "-print-target-triple"],
++                   "Querying host target triple").decode().strip()
++  if not triple:
++    raise RuntimeError(f"{compiler_path} -print-target-triple returned nothing")
++  return triple
++
++
+ class Component:
+     """A class used to represent a ROCm toolchain component such as clang++"""
+ 
+@@ -266,9 +286,16 @@ class Bundler(Component):
+         Compresses a code object file using the provided bundler.
+     """
+ 
+-    def __init__(self, bundler_path: Path):
+-        """Constructs an instance of a Bunder."""
++    def __init__(self, bundler_path: Path, host_triple: Optional[str] = None):
++        """Constructs an instance of a Bunder.
++
++        Args:
++            bundler_path: Path to clang-offload-bundler.
++            host_triple: Host target triple written into compressed bundles;
++                required by compress().
++        """
+         super(Bundler, self).__init__(bundler_path)
++        self._host_triple = host_triple
+ 
+     def targets(self, objFile: str):
+         """returns a list of target triple strings of the form amdgcn-amd--gfx942"""
+@@ -286,13 +313,16 @@ class Bundler(Component):
+         Raises:
+             RuntimeError: If compressing the code object file fails.
+         """
++        if not self._host_triple:
++            raise RuntimeError("Bundler.compress() needs the host target triple; construct "
++                               "the Bundler with host_triple=hostTargetTriple(<clang>)")
+         devnull = "/dev/null" if os_name != "nt" else "NUL"
+         args = [
+             self._component_path,
+             "--compress",
+             "--type=o",
+             "--bundle-align=4096",
+-            f"--targets=host-x86_64-unknown-linux-gnu,hipv4-amdgcn-amd-amdhsa-unknown-{target}",
++            f"--targets=host-{self._host_triple},hipv4-amdgcn-amd-amdhsa-unknown-{target}",
+             f"--input={devnull}",
+             f"--input={srcPath}",
+             f"--output={destPath}",
+diff --git a/tensilelite/Tensile/Toolchain/Source.py b/tensilelite/Tensile/Toolchain/Source.py
+index c9862e6..a0a0049 100644
+--- a/tensilelite/Tensile/Toolchain/Source.py
++++ b/tensilelite/Tensile/Toolchain/Source.py
+@@ -31,7 +31,7 @@ from typing import List, Union, NamedTuple
+ 
+ from ..Common import print1, ensurePath
+ 
+-from .Component import Compiler, Bundler
++from .Component import Compiler, Bundler, hostTargetTriple
+ 
+ class SourceToolchain(NamedTuple):
+    compiler: Compiler
+@@ -40,7 +40,7 @@ class SourceToolchain(NamedTuple):
+ 
+ def makeSourceToolchain(compiler_path, bundler_path, asan_build=False, build_id_kind="sha1", save_temps=False):
+    compiler = Compiler(compiler_path, build_id_kind, asan_build, save_temps)
+-   bundler = Bundler(bundler_path)
++   bundler = Bundler(bundler_path, hostTargetTriple(compiler_path))
+    return SourceToolchain(compiler, bundler)
+ 
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,159 @@
+diff -ruN a/rocblas/control b/rocblas/control
+--- a/rocblas/control	2026-06-17 05:10:19.000000000 -0500
++++ b/rocblas/control	2026-12-05 15:33:08.297567401 -0600
+@@ -26,6 +26,7 @@
+                libroctx-dev (>= 7.2.0~),
+                clang-22,
+                clang-tools-22,
++               libclang-rt-22-dev [ppc64el],
+                llvm-22,
+                pkg-rocm-tools (>= 0.9.8~),
+                python3-joblib,
+@@ -43,7 +44,7 @@
+ 
+ Package: librocblas5
+ Section: libs
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ XB-X-ROCm-GPU-Architecture: ${rocm:GPU-Architecture}
+ Depends: ${misc:Depends}, ${shlibs:Depends},
+ Description: ROCm library for basic linear algebra - library
+@@ -64,7 +65,7 @@
+ 
+ Package: librocblas-dev
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: librocblas5 (= ${binary:Version}),${misc:Depends}, ${shlibs:Depends},
+          libamdhip64-dev,
+ Suggests: librocblas-doc
+@@ -86,7 +87,7 @@
+ 
+ Package: librocblas5-bench
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: librocblas5 (= ${binary:Version}),${misc:Depends}, ${shlibs:Depends},
+ Build-Profiles: <!noinsttest>
+ XB-X-ROCm-GPU-Architecture: ${rocm:GPU-Architecture}
+@@ -109,7 +110,7 @@
+ 
+ Package: librocblas5-tests
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: librocblas5 (= ${binary:Version}),${misc:Depends}, ${shlibs:Depends},
+          librocblas5-tests-data
+ Build-Profiles: <!noinsttest>
+diff -ruN a/rocblas/patches/series b/rocblas/patches/series
+--- a/rocblas/patches/series	2026-06-17 03:17:34.000000000 -0500
++++ b/rocblas/patches/series	2026-12-05 15:33:08.299101637 -0600
+@@ -11,3 +11,4 @@
+ Extend-docs-conf.py-for-offline-build.patch
+ update-toolchain-defaults-for-upstream-llvm.patch
+ handle-prefixed-hipconfig-version-output.patch
++tensile-host-triple-from-toolchain.patch
+diff -ruN a/rocblas/patches/tensile-host-triple-from-toolchain.patch b/rocblas/patches/tensile-host-triple-from-toolchain.patch
+--- a/rocblas/patches/tensile-host-triple-from-toolchain.patch	1969-12-31 18:00:00.000000000 -0600
++++ b/rocblas/patches/tensile-host-triple-from-toolchain.patch	2026-12-05 15:33:08.299101637 -0600
+@@ -0,0 +1,78 @@
++From 05cb64660b985dfb878390e24dc484d9f3c4d5d9 Mon Sep 17 00:00:00 2001
++From: elyan-bringup <bringup@localhost>
++Date: Sat, 5 Dec 2026 13:10:19 -0600
++Subject: [PATCH] Tensile: take the offload-bundle host triple from the
++ toolchain, not x86_64
++
++compressCodeObject() hard-coded host-x86_64-unknown-linux-gnu as the host
++entry of every compressed assembly code object. On ppc64le (and aarch64)
++the bundle then names the wrong host. The HIP runtime only reads the
++hipv4-* entries, so this is a metadata bug rather than a load failure, but
++the bundles do not match what clang itself produces on the build host.
++
++Query the ROCm Clang Tensile already uses (globalParameters[AssemblerPath])
++with -print-target-triple, once per process, and fail loudly if it cannot
++answer instead of silently assuming x86_64.
++---
++ .../Tensile/BuildCommands/SharedCommands.py   | 33 +++++++++++++++++--
++ 1 file changed, 31 insertions(+), 2 deletions(-)
++
++diff --git a/tensile/Tensile/BuildCommands/SharedCommands.py b/tensile/Tensile/BuildCommands/SharedCommands.py
++index 1e56465..7be6962 100644
++--- a/tensile/Tensile/BuildCommands/SharedCommands.py
+++++ b/tensile/Tensile/BuildCommands/SharedCommands.py
++@@ -22,12 +22,41 @@
++ #
++ ################################################################################
++ 
+++import functools
++ import os
++ import subprocess
++ from pathlib import Path
++ from typing import Union
++ 
++-from ..Common import tPrint
+++from ..Common import globalParameters, tPrint
+++
+++
+++@functools.lru_cache(maxsize=None)
+++def hostTargetTriple(compiler: Union[str, None] = None) -> str:
+++    """Returns the host target triple of the toolchain building the library.
+++
+++    The host entry of an offload bundle must name the machine the library is
+++    built for, not a hard-coded x86_64 triple; otherwise bundles built on
+++    ppc64le or aarch64 carry a wrong host triple. The triple is taken from the
+++    ROCm Clang that Tensile already uses (its default target is the host).
+++
+++    Args:
+++        compiler: Path to a Clang executable. Defaults to the assembler path.
+++
+++    Raises:
+++        RuntimeError: If the compiler cannot report its target triple.
+++    """
+++    compiler = compiler or globalParameters["AssemblerPath"]
+++    args = [compiler, "-print-target-triple"]
+++    try:
+++        triple = subprocess.check_output(args, stderr=subprocess.STDOUT, text=True).strip()
+++    except (OSError, subprocess.CalledProcessError) as err:
+++        raise RuntimeError(
+++            f"Error querying the host target triple: {err}\nFailed command: {' '.join(args)}"
+++        )
+++    if not triple:
+++        raise RuntimeError(f"Empty host target triple from: {' '.join(args)}")
+++    return triple
++ 
++ 
++ def compressCodeObject(
++@@ -49,7 +78,7 @@ def compressCodeObject(
++         "--compress",
++         "--type=o",
++         "--bundle-align=4096",
++-        f"--targets=host-x86_64-unknown-linux-gnu,hipv4-amdgcn-amd-amdhsa--{gfx}",
+++        f"--targets=host-{hostTargetTriple()},hipv4-amdgcn-amd-amdhsa--{gfx}",
++         f"--input={os.devnull}",
++         f"--input={str(coPathSrc)}",
++         f"--output={str(coPathDest)}",
++-- 
++2.47.3
++
+diff -ruN a/rocblas/rules b/rocblas/rules
+--- a/rocblas/rules	2026-06-17 03:17:34.000000000 -0500
++++ b/rocblas/rules	2026-12-05 15:33:08.320524196 -0600
+@@ -28,7 +28,18 @@
+ 
+ GPU_TARGETS := "$(shell rocm-target-arch --sep ';')"
+ 
++# ppc64el: host-side _Float16/bf16 code in the clients needs __truncsfhf2,
++# __extendhfsf2 (and, for bf16, __truncsfbf2/__truncdfbf2), which libgcc does
++# not provide on ppc64el.  Add compiler-rt builtins to C++ links only; passing
++# --rtlib=compiler-rt through LDFLAGS also reaches the Fortran client link and
++# gfortran rejects it.
++ifeq ($(DEB_HOST_ARCH),ppc64el)
++CLANG_RT_BUILTINS := $(shell clang++-22 --rtlib=compiler-rt -print-libgcc-file-name)
++ARCH_CMAKE_FLAGS = -DCMAKE_CXX_STANDARD_LIBRARIES=$(CLANG_RT_BUILTINS)
++endif
++
+ CMAKE_FLAGS = \
++	$(ARCH_CMAKE_FLAGS) \
+ 	-DROCTX_PATH=/usr/lib/$(DEB_HOST_MULTIARCH) \
+ 	-DCMAKE_BUILD_TYPE=Release \
+ 	-DCMAKE_SKIP_INSTALL_RPATH=ON \

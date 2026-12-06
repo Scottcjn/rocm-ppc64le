@@ -1,0 +1,24 @@
+vadd rc=0 VADD PASS
+stress devmem=0 rc=0 round2 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS round2 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS STRESS PASS 
+stress devmem=1 rc=0 round2 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS round2 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS STRESS PASS 
+memcpy rc=0 pinned   1048576 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS pinned   1048576 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS MEMCPY PASS 
+node0 RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 15.32 GB/s (min 15.26 max 15.36)  h2d 15.32  d2h 0.00 | load: 2.57, 1.13, 0.45
+node0 RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 7.85 GB/s (min 7.76 max 7.89)  h2d 0.00  d2h 7.85 | load: 2.57, 1.13, 0.45
+node0 RESULT hostregister both streams=1 size=1024MiB runs=5: agg 10.92 GB/s (min 10.85 max 10.98)  h2d 6.51  d2h 5.46 | load: 2.60, 1.16, 0.46
+node0 RESULT hostmalloc h2d streams=1 size=1024MiB runs=5: agg 15.45 GB/s (min 15.31 max 15.58)  h2d 15.45  d2h 0.00 | load: 2.60, 1.16, 0.46
+node0 RESULT hostmalloc d2h streams=1 size=1024MiB runs=5: agg 7.98 GB/s (min 7.80 max 8.51)  h2d 0.00  d2h 7.98 | load: 2.60, 1.16, 0.46
+node0 RESULT hostmalloc both streams=1 size=1024MiB runs=5: agg 10.93 GB/s (min 10.89 max 10.96)  h2d 6.51  d2h 5.46 | load: 2.60, 1.16, 0.46
+node0 RESULT pageable h2d streams=1 size=1024MiB runs=5: agg 15.32 GB/s (min 15.22 max 15.43)  h2d 15.32  d2h 0.00 | load: 2.63, 1.19, 0.47
+node0 RESULT pageable d2h streams=1 size=1024MiB runs=5: agg 7.77 GB/s (min 7.74 max 7.79)  h2d 0.00  d2h 7.77 | load: 2.63, 1.19, 0.47
+node0 RESULT pageable both streams=1 size=1024MiB runs=5: agg 10.35 GB/s (min 10.31 max 10.40)  h2d 15.25  d2h 5.18 | load: 2.63, 1.19, 0.47
+node8 RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 16.71 GB/s (min 16.08 max 16.98)  h2d 16.71  d2h 0.00 | load: 2.63, 1.19, 0.47
+node8 RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 8.37 GB/s (min 8.26 max 8.58)  h2d 0.00  d2h 8.37 | load: 2.74, 1.24, 0.49
+node8 RESULT hostregister both streams=1 size=1024MiB runs=5: agg 11.98 GB/s (min 11.77 max 12.16)  h2d 7.16  d2h 5.99 | load: 2.74, 1.24, 0.49
+AB NONE d2h RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 8.82 GB/s (min 8.73 max 8.88)  h2d 0.00  d2h 8.82
+AB NONE h2d RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 16.94 GB/s (min 16.80 max 17.07)  h2d 16.94  d2h 0.00
+AB HSA_REV_COPY_DIR=1 d2h RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 8.75 GB/s (min 8.73 max 8.77)  h2d 0.00  d2h 8.75
+AB HSA_REV_COPY_DIR=1 h2d RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 16.91 GB/s (min 16.84 max 16.96)  h2d 16.91  d2h 0.00
+AB HSA_ENABLE_SDMA=0 d2h RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 3.45 GB/s (min 3.31 max 3.67)  h2d 0.00  d2h 3.45
+AB HSA_ENABLE_SDMA=0 h2d RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 12.67 GB/s (min 12.22 max 13.45)  h2d 12.67  d2h 0.00
+AB HSA_ENABLE_SDMA_HDP_FLUSH=0 d2h RESULT hostregister d2h streams=1 size=1024MiB runs=5: agg 8.74 GB/s (min 8.70 max 8.76)  h2d 0.00  d2h 8.74
+AB HSA_ENABLE_SDMA_HDP_FLUSH=0 h2d RESULT hostregister h2d streams=1 size=1024MiB runs=5: agg 16.95 GB/s (min 16.82 max 17.18)  h2d 16.95  d2h 0.00

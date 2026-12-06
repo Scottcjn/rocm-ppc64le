@@ -1,0 +1,42 @@
+### 2026-12-06T02:59:00Z cmd: /root/bringup/blas/smoke/smoke HIPLIB=/opt/clr-numafix:/opt/rocblas-p9/lib
+### uptime before:  20:59:00 up 1 min,  2 users,  load average: 1.26, 0.45, 0.16
+sgemm NN m=1 n=1 k=1                                 maxabs_err=0          tol=0        PASS
+sgemm NT m=1 n=1 k=1                                 maxabs_err=0          tol=0        PASS
+sgemm TN m=1 n=1 k=1                                 maxabs_err=0          tol=0        PASS
+sgemm TT m=1 n=1 k=1                                 maxabs_err=0          tol=0        PASS
+sgemm NN m=7 n=5 k=3                                 maxabs_err=0          tol=0        PASS
+sgemm NT m=7 n=5 k=3                                 maxabs_err=0          tol=0        PASS
+sgemm TN m=7 n=5 k=3                                 maxabs_err=0          tol=0        PASS
+sgemm TT m=7 n=5 k=3                                 maxabs_err=0          tol=0        PASS
+sgemm NN m=64 n=64 k=64                              maxabs_err=0          tol=0        PASS
+sgemm NT m=64 n=64 k=64                              maxabs_err=0          tol=0        PASS
+sgemm TN m=64 n=64 k=64                              maxabs_err=0          tol=0        PASS
+sgemm TT m=64 n=64 k=64                              maxabs_err=0          tol=0        PASS
+sgemm NN m=127 n=129 k=65                            maxabs_err=0          tol=0        PASS
+sgemm NT m=127 n=129 k=65                            maxabs_err=0          tol=0        PASS
+sgemm TN m=127 n=129 k=65                            maxabs_err=0          tol=0        PASS
+sgemm TT m=127 n=129 k=65                            maxabs_err=0          tol=0        PASS
+sgemm NN m=256 n=256 k=256                           maxabs_err=0          tol=0        PASS
+sgemm NT m=256 n=256 k=256                           maxabs_err=0          tol=0        PASS
+sgemm TN m=256 n=256 k=256                           maxabs_err=0          tol=0        PASS
+sgemm TT m=256 n=256 k=256                           maxabs_err=0          tol=0        PASS
+sgemm NN m=1024 n=1024 k=1024                        maxabs_err=0          tol=0        PASS
+sgemm NT m=1024 n=1024 k=1024                        maxabs_err=0          tol=0        PASS
+sgemm TN m=1024 n=1024 k=1024                        maxabs_err=0          tol=0        PASS
+sgemm TT m=1024 n=1024 k=1024                        maxabs_err=0          tol=0        PASS
+hgemm NN m=64 n=64 k=64                              maxabs_err=0          tol=0        PASS
+hgemm NN m=129 n=127 k=255                           maxabs_err=0          tol=0        PASS
+hgemm NN m=1024 n=1024 k=1024                        maxabs_err=0          tol=0        PASS
+gemm_ex bf16->f32 f32acc m=64 n=64 k=64              maxabs_err=0          tol=0        PASS
+gemm_ex bf16->f32 f32acc m=129 n=127 k=255           maxabs_err=0          tol=0        PASS
+gemm_ex bf16->f32 f32acc m=512 n=512 k=512           maxabs_err=0          tol=0        PASS
+gemm_ex bf16->bf16 f32acc m=129 n=127 k=255          maxabs_err=0          tol=0        PASS
+sgemm_strided_batched NT m=33 n=65 k=17 b=7          maxabs_err=0          tol=0        PASS
+sgemm_strided_batched NT m=256 n=256 k=128 b=4       maxabs_err=0          tol=0        PASS
+sgemv N m=1000 n=333                                 maxabs_err=0          tol=0        PASS
+sgemv T m=1000 n=333                                 maxabs_err=0          tol=0        PASS
+strsm LLNN m=64 n=32 (fp32, diag-dominant)           maxabs_err=0          tol=0.0001   PASS
+strsm LLNN m=500 n=100 (fp32, diag-dominant)         maxabs_err=3.58e-06   tol=0.0001   PASS
+SUMMARY: 37 checks, 0 failures
+### rc=0
+### uptime after:  20:59:23 up 1 min,  5 users,  load average: 1.25, 0.50, 0.19

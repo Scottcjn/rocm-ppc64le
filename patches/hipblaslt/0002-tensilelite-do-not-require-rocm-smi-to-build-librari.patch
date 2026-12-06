@@ -1,0 +1,42 @@
+From 292b9d35295bcd931aa8bc2b0f03861168988460 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sat, 5 Dec 2026 15:56:12 -0600
+Subject: [PATCH] tensilelite: do not require rocm-smi to build libraries
+
+assignGlobalParameters() re-raised OSError("Failed to locate rocm-smi")
+on every non-Windows host without the ROCm SMI tools, which aborts
+TensileCreateLibrary even though rocm-smi is only used to pin and
+restore clocks for tuning runs (PinClocks, default False).
+
+Treat a missing rocm-smi the same way on every OS: leave ROCmSMIPath as
+None. The clock-pinning code already checks for None.
+
+Seen building hipBLASLt for gfx1201 in a ppc64le build chroot.
+---
+ tensilelite/Tensile/Common/GlobalParameters.py | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/tensilelite/Tensile/Common/GlobalParameters.py b/tensilelite/Tensile/Common/GlobalParameters.py
+index e13dc9c..0387558 100644
+--- a/tensilelite/Tensile/Common/GlobalParameters.py
++++ b/tensilelite/Tensile/Common/GlobalParameters.py
+@@ -561,11 +561,11 @@ def assignGlobalParameters(config, isaInfoMap: Dict[IsaVersion, IsaInfo]):
+     try:
+         globalParameters["ROCmSMIPath"] = locateExe(globalParameters["ROCmBinPath"], "rocm-smi")
+     except OSError:
+-        if os.name == "nt":
+-            # rocm-smi is not presently supported on Windows so do not require it.
+-            pass
+-        else:
+-            raise
++        # rocm-smi is only used to pin and restore clocks for tuning runs
++        # (PinClocks). Building libraries does not need it, and it is not
++        # available on every platform (Windows, or a build host without the
++        # ROCm SMI tools), so do not require it.
++        globalParameters["ROCmSMIPath"] = None
+ 
+     if "AsanBuild" in config:
+         globalParameters["AsanBuild"] = config["AsanBuild"]
+-- 
+2.47.3
+
