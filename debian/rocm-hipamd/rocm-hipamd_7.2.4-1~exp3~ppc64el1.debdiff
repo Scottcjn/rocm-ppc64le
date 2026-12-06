@@ -13,7 +13,7 @@ diff -Nru rocm-hipamd-7.2.4/debian/changelog rocm-hipamd-7.2.4/debian/changelog
 +    sync instead of eieio on ppc64; eieio does not order write-combined
 +    stores
 +
-+ -- Scott Boudreaux <121303252+Scottcjn@users.noreply.github.com>  Sun, 06 Dec 2026 03:14:49 +0000
++ -- Scott Boudreaux <scott@elyanlabs.ai>  Sun, 06 Dec 2026 03:14:49 +0000
 +
  rocm-hipamd (7.2.4-1~exp2) experimental; urgency=medium
  

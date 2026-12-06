@@ -23,7 +23,7 @@ diff -Nru rocr-runtime-7.2.4+dfsg/debian/changelog rocr-runtime-7.2.4+dfsg/debia
 +    system-allocator.patch: with assertions enabled, as in the Debian
 +    build, every HIP program aborted at start-up on a 64 KiB page kernel
 +
-+ -- Scott Boudreaux <121303252+Scottcjn@users.noreply.github.com>  Sun, 06 Dec 2026 03:13:43 +0000
++ -- Scott Boudreaux <scott@elyanlabs.ai>  Sun, 06 Dec 2026 03:13:43 +0000
 +
  rocr-runtime (7.2.4+dfsg-1~exp1) experimental; urgency=medium
  

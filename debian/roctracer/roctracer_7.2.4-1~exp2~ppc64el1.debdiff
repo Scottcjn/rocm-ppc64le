@@ -1,0 +1,35 @@
+diff -Nru roctracer-7.2.4/debian/changelog roctracer-7.2.4/debian/changelog
+--- roctracer-7.2.4/debian/changelog	2026-06-09 12:34:06.000000000 +0000
++++ roctracer-7.2.4/debian/changelog	2026-12-06 14:56:51.000000000 +0000
+@@ -1,3 +1,10 @@
++roctracer (7.2.4-1~exp2~ppc64el1) UNRELEASED; urgency=medium
++
++  * Build libroctx64-4 and libroctx-dev on ppc64el again (they were
++    built in 6.4.1); rocblas needs libroctx-dev.
++
++ -- Scott Boudreaux <scott@elyanlabs.ai>  Sun, 06 Dec 2026 14:56:51 +0000
++
+ roctracer (7.2.4-1~exp1) experimental; urgency=medium
+ 
+   [ Talha Can Havadar ]
+diff -Nru roctracer-7.2.4/debian/control roctracer-7.2.4/debian/control
+--- roctracer-7.2.4/debian/control	2026-06-09 12:34:06.000000000 +0000
++++ roctracer-7.2.4/debian/control	2026-12-06 14:56:51.000000000 +0000
+@@ -22,7 +22,7 @@
+ 
+ Package: libroctx64-4
+ Section: libs
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: ${misc:Depends}, ${shlibs:Depends},
+ Description: ROCm library for profiler annotations - library
+  The ROC-TX library provides functions can be used to add information
+@@ -34,7 +34,7 @@
+ 
+ Package: libroctx-dev
+ Section: libdevel
+-Architecture: amd64 arm64
++Architecture: amd64 arm64 ppc64el
+ Depends: libroctx64-4 (= ${binary:Version}), ${misc:Depends}, ${shlibs:Depends}
+ Description: ROCm library for profiler annotations - headers
+  The ROC-TX library provides functions can be used to add information

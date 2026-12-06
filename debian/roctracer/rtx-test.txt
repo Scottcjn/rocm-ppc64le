@@ -1,0 +1,1 @@
+cc rtx.c -lroctx64 && ./rtx: roctx ok depth=0

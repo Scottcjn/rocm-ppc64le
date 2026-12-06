@@ -116,6 +116,13 @@ Dry run: `dpkg-source -b` OK. `dpkg-checkbuilddeps -B` in the chroot: only
 experimental dropped ppc64el, so only 6.4.1 exists. **rocblas is BD-uninstallable on ppc64el until
 roctracer is re-added.** That is a new ordering fact for the plan (roctracer before rocblas).
 
+**Update 2026-12-06: roctracer fixed.** `roctracer 7.2.4-1~exp2~ppc64el1` adds `ppc64el` to the two
+`Architecture:` lines (`packages/roctracer/`, debdiff is 2 lines + changelog). It builds with
+`dpkg-buildpackage -b` in under a minute, lintian clean, and a C program calling `roctxMarkA` /
+`roctxRangePushA` / `roctxRangePop` links against `-lroctx64` and runs. With it installed in the chroot,
+`dpkg-checkbuilddeps -B` for rocblas passes, so rocblas no longer needs `-d`. hipblas still needs
+`librocblas-dev` (ours) and `libhipblas-common-dev (>= 7.2.0~)`.
+
 **Test build: yes, with limits that must be read.** `dpkg-buildpackage -us -uc -B -d` succeeded
 (27 min) and produced `librocblas5`, `librocblas-dev` and the dbgsym package. It is **not** an archive-shaped
 build:
@@ -210,8 +217,8 @@ Checked against the archive source `7.2.4+dfsg-1~exp1`:
 
 ## For Scott
 
-- The changelog entries and the `Author:` lines use `Scott Boudreaux` with the GitHub noreply address
-  from the public repo (`121303252+Scottcjn@users.noreply.github.com`) in the changelog trailer only.
+- The changelog entries use `Scott Boudreaux <scott@elyanlabs.ai>` (changed from the GitHub noreply
+  address on 2026-12-06). The `.changes` files from the earlier builds still show the old address until rebuilt.
   Debian will want a real address there. I did not pick one for you.
 - `Forwarded:` is `no` on our patches, with `Origin:` pointing at the public repo file. The task said
   "link or not-needed"; neither is true yet (nothing has been sent to ROCm), so I wrote `no`.
