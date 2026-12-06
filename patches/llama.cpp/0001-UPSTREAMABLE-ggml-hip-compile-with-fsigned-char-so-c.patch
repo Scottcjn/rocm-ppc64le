@@ -1,0 +1,43 @@
+From 28d6290c9d2eadf679b1c8cd138b5bf16205f025 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Sun, 6 Dec 2026 01:28:29 -0600
+Subject: [PATCH] UPSTREAMABLE: ggml-hip : compile with -fsigned-char so
+ char4/char2 keep CUDA semantics
+
+On hosts where plain char is unsigned (ppc64le, aarch64 Linux, s390x) HIP
+compiles device code with the host char signedness (the driver passes
+-fno-signed-char to the amdgcn cc1 as well), and HIP char2/char4 are
+HIP_vector_type<char, N>, unlike CUDA whose members are signed char.
+quantize_mmq_q8_1 and the few-row MMQ quantizer store roundf() results
+into char4, an out-of-range float -> unsigned char conversion for every
+negative value, so MMQ results are wrong for every quantized type
+(found on ppc64le + gfx1201: test-backend-ops MUL_MAT fails, Qwen3 8B
+decodes NaN). convert.cu also reads q8_0 qs through char2.
+
+Compile the ggml-hip sources with -fsigned-char.  Verified on ppc64le +
+Radeon AI PRO R9700: MUL_MAT 429 OK (remaining failures: iq1_s only,
+unrelated), qwen3 8B greedy decode matches the CPU up to near-ties,
+KLD vs Vulkan 0.00063.
+---
+ ggml/src/ggml-hip/CMakeLists.txt | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/ggml/src/ggml-hip/CMakeLists.txt b/ggml/src/ggml-hip/CMakeLists.txt
+index 7d9b71d1c..aee2bbd77 100644
+--- a/ggml/src/ggml-hip/CMakeLists.txt
++++ b/ggml/src/ggml-hip/CMakeLists.txt
+@@ -138,3 +138,11 @@ if (GGML_HIP_RCCL)
+ endif()
+ 
+ target_link_libraries(ggml-hip PRIVATE ggml-base hip::host roc::rocblas roc::hipblas)
++
++# The CUDA sources assume CUDA's char1..char4, whose members are signed char.
++# HIP defines them as HIP_vector_type<char, N> and compiles device code with the
++# host's char signedness, so on hosts where plain char is unsigned (ppc64le,
++# aarch64 Linux, s390x) negative int8 values stored through char4/char2 go
++# through an out-of-range float -> unsigned char conversion (undefined) and
++# MMQ/MMQ-few quantization of src1 produces garbage. Keep CUDA semantics.
++target_compile_options(ggml-hip PRIVATE -fsigned-char)
+-- 
+2.47.3
+
