@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: elyan-bringup <bringup@localhost>
+Date: Thu, 10 Dec 2026 16:05:00 -0600
+Subject: [PATCH] rocr: use DeviceStoreFence() before the SDMA write pointer
+ and doorbell stores
+
+DRAFT: Scott rewrites this message in his own words before it is sent
+anywhere. Depends on 0001 (cpu_arch.h).
+
+---
+ .../hsa-runtime/core/runtime/amd_blit_sdma.cpp            | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp b/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
+--- a/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
++++ b/projects/rocr-runtime/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
+@@ -48,6 +48,7 @@
+ #include <cstring>
+ #include <limits>
+ #include <core/util/utils.h>
++#include "core/util/cpu_arch.h"
+ 
+ #include "core/inc/amd_gpu_agent.h"
+ #include "core/inc/amd_memory_region.h"
+@@ -776,11 +777,17 @@
+         }
+       }
+ 
++      // The ring packets are cacheable stores and the doorbell is a store to
++      // device memory. A release fence (lwsync on POWER) does not order stores
++      // across those two domains, so the SDMA engine can fetch a packet before
++      // it is fully written. Use the device store fence, as the AQL doorbell does.
++      ::rocr::arch::DeviceStoreFence();
++
+       // Update write pointer and doorbell register.
+       *reinterpret_cast<uint64_t*>(queue_resource_.Queue_write_ptr) = new_index;
+ 
+       // Ensure write pointer is visible to GPU before doorbell.
+-      std::atomic_thread_fence(std::memory_order_release);
++      ::rocr::arch::DeviceStoreFence();
+ 
+       *reinterpret_cast<uint64_t*>(queue_resource_.Queue_DoorBell) = new_index;
+       if (core::Runtime::runtime_singleton_->thunkLoader()->IsDXG()) {
+-- 
+2.47.0

@@ -1,0 +1,30 @@
+[409703.123268] amdgpu 0000:03:00.0: PSP is resuming...
+[409703.324512] amdgpu 0000:03:00.0: GECC is disabled, set amdgpu_ras_enable=1 to enable GECC in next boot cycle if needed
+[409703.330718] amdgpu 0000:03:00.0: RAP: optional rap ta ucode is not available
+[409703.330722] amdgpu 0000:03:00.0: SECUREDISPLAY: optional securedisplay ta ucode is not available
+[409703.330726] amdgpu 0000:03:00.0: SMU is resuming...
+[409703.357839] amdgpu 0000:03:00.0: SMU is resumed successfully!
+[409703.358005] amdgpu 0000:03:00.0: program CP_MES_CNTL : 0x4000000
+[409703.358008] amdgpu 0000:03:00.0: program CP_MES_CNTL : 0xc000000
+[409703.370249] amdgpu 0000:03:00.0: [drm] DMUB hardware initialized: version=0x0A004B00
+[409703.377809] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[409703.377827] amdgpu 0000:03:00.0: ring gfx_0.0.0 uses VM inv eng 0 on hub 0
+[409703.377832] amdgpu 0000:03:00.0: ring comp_1.0.0 uses VM inv eng 1 on hub 0
+[409703.377835] amdgpu 0000:03:00.0: ring comp_1.1.0 uses VM inv eng 4 on hub 0
+[409703.377839] amdgpu 0000:03:00.0: ring comp_1.0.1 uses VM inv eng 7 on hub 0
+[409703.377842] amdgpu 0000:03:00.0: ring comp_1.1.1 uses VM inv eng 8 on hub 0
+[409703.377845] amdgpu 0000:03:00.0: ring sdma0 uses VM inv eng 9 on hub 0
+[409703.377849] amdgpu 0000:03:00.0: ring sdma1 uses VM inv eng 10 on hub 0
+[409703.377854] amdgpu 0000:03:00.0: ring vcn_unified_0 uses VM inv eng 0 on hub 8
+[409703.377859] amdgpu 0000:03:00.0: ring jpeg_dec uses VM inv eng 1 on hub 8
+[409703.384306] amdgpu 0000:03:00.0: [drm] Cannot find any crtc or sizes
+[409727.988910] amdgpu 0000:03:00.0: [gfxhub] page fault (src_id:0 ring:40 vmid:8 pasid:3205)
+[409727.988948] amdgpu 0000:03:00.0:  Process llama-bench pid 3973173 thread llama-bench pid 3973173
+[409727.988967] amdgpu 0000:03:00.0:   in page starting at address 0x000000007bde5000 from client 10
+[409727.988995] amdgpu 0000:03:00.0: GCVM_L2_PROTECTION_FAULT_STATUS:0x00841A50
+[409727.989012] amdgpu 0000:03:00.0: 	 Faulty UTCL2 client ID: SDMA0 (0xd)
+[409727.989036] amdgpu 0000:03:00.0: 	 MORE_FAULTS: 0x0
+[409727.989048] amdgpu 0000:03:00.0: 	 WALKER_ERROR: 0x0
+[409727.989069] amdgpu 0000:03:00.0: 	 PERMISSION_FAULTS: 0x5
+[409727.989090] amdgpu 0000:03:00.0: 	 MAPPING_ERROR: 0x0
+[409727.989102] amdgpu 0000:03:00.0: 	 RW: 0x1
