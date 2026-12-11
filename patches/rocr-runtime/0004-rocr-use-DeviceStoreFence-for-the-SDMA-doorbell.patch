@@ -13,8 +13,9 @@ fully written. Seen as an intermittent SDMA0 write permission fault
 (GCVM_L2_PROTECTION_FAULT_STATUS 0x00841A50) during large host-to-device
 copies. Use DeviceStoreFence() (sync on POWER), as the AQL doorbell does.
 
-Tested: about 6 faults in 75 runs without the fix, 0 in 60 with it
-(llama-bench, TinyLlama Q4_0, 16k-token KV restore). Logs in
+Tested: about 6 faults in 75 runs without the fix, 0 in 360 with it
+(60 runs plus a 300-run overnight soak; llama-bench, TinyLlama Q4_0,
+16k-token KV restore). HSA_SDMA_WAIT_IDLE=1 also hides it (0 in 40). Logs in
 logs/sdma-doorbell/ of github.com/Scottcjn/rocm-ppc64le.
 
 Depends on 0001 (cpu_arch.h).
