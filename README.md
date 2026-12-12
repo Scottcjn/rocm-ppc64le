@@ -98,7 +98,7 @@ The rocBLAS **library** builds with Debian's stock clang-22. Two compiler proble
 
 ### `patches/llama.cpp/strided-broadcast/` (candidates for upstream ggml, on llama.cpp master a96a04d)
 
-- **0001: strided batched GEMM when src0 is a single broadcast matrix.** `cublasGemmStridedBatchedEx` with strideA = 0 instead of building pointer arrays. Applies to every backend. Tested here on HIP only; **not yet tested on CUDA**.
+- **0001: strided batched GEMM when src0 is a single broadcast matrix.** `cublasGemmStridedBatchedEx` with strideA = 0 instead of building pointer arrays. Applies to every backend. test-backend-ops MUL_MAT on a Tesla V100 (CUDA 12.0, sm_70): **2903/2903 pass before and after** both commits ([log](logs/blas-relink/cuda-v100)); no CUDA performance numbers yet.
 - **0002 (HIP only): one strided GEMM per src0 matrix for GQA-style broadcast.** The r2 src1 matrices that share a src0 matrix are evenly spaced, so each group is one strided call (8 calls of batch 4 for Qwen3-8B). Falls back to the pointer array above 256 calls.
 
 The same two branches as a diff for stable-diffusion.cpp's vendored ggml are in [patches/stable-diffusion.cpp](patches/stable-diffusion.cpp) (0001 only). That HIP build also needs clang's compiler-rt builtins on the link line (`-DCMAKE_HIP_STANDARD_LIBRARIES=<libclang_rt.builtins.a>`), because host code converts float→fp16 through `__truncsfhf2`, which libgcc on ppc64le does not provide.
