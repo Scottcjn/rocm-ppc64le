@@ -1,0 +1,54 @@
+From 983cec8d983c2adfbe9b07ca731b643404e08ef2 Mon Sep 17 00:00:00 2001
+From: Scott Boudreaux <scott@elyanlabs.ai>
+Date: Sat, 12 Dec 2026 12:26:58 -0600
+Subject: [PATCH 2/2] ggml-hip : avoid pointer-array batched GEMM for GQA
+ broadcast
+
+For r2 > 1, issue one strided batched GEMM (strideA = 0) per src0 matrix
+instead of a single pointer-array cublasGemmBatchedEx. On gfx1201 with
+rocBLAS, the pointer-array call falls back to a generic kernel and
+pp2048 with -fa off drops to ~125 t/s; with this change it is ~3500 t/s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/ggml-cuda.cu | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index be5f26b..d11e290 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -2100,6 +2100,30 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+                 ne12*ne13,
+                 cu_compute_type,
+                 CUBLAS_GEMM_DEFAULT_TENSOR_OP));
++#if defined(GGML_USE_HIP)
++    } else if (r2 > 1 && ne02*ne13 <= 256) {
++        // GQA-style broadcast: src1 matrices i12 = i02*r2 ... i02*r2 + r2-1 all use src0 matrix i02 and are
++        // evenly spaced, so each (i02, i13) group is one strided batched GEMM with strideA = 0.
++        // rocBLAS runs pointer-array GemmBatchedEx on a generic fallback kernel when it has no tuned
++        // kernels for the target, which is much slower than issuing a few strided calls.
++        const size_t  dst_ts = cu_data_type == CUDA_R_32F ? sizeof(float) : sizeof(cuda_t);
++        const int64_t sdc    = nbd2 / dst_ts;
++        for (int64_t i13 = 0; i13 < ne13; i13++) {
++            const int64_t i03 = i13 / r3;
++            for (int64_t i02 = 0; i02 < ne02; i02++) {
++                const int64_t i12 = i02*r2;
++                CUBLAS_CHECK(
++                cublasGemmStridedBatchedEx(cublas_h, CUBLAS_OP_T, CUBLAS_OP_N,
++                        ne01, ne11, ne10,
++                        alpha, src0_ptr + i02*s02 + i03*s03,   cu_data_type_a, s01, 0,   // strideA = 0
++                               src1_ptr + i12*s12 + i13*s13,   cu_data_type_b, s11, s12,
++                        beta,  dst_ptr  + i12*nbd2 + i13*nbd3, cu_data_type,   ldc, sdc,
++                        r2,
++                        cu_compute_type,
++                        CUBLAS_GEMM_DEFAULT_TENSOR_OP));
++            }
++        }
++#endif // defined(GGML_USE_HIP)
+     } else {
+         // use cublasGemmBatchedEx
+         const int64_t ne23 = ne12*ne13;
+-- 
+2.51.0
+

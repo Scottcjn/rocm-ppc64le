@@ -1,0 +1,42 @@
+From 8f2ad632607260d5ad1f8d5b22e7f090421e0916 Mon Sep 17 00:00:00 2001
+From: Scott Boudreaux <scott@elyanlabs.ai>
+Date: Sat, 12 Dec 2026 12:26:58 -0600
+Subject: [PATCH 1/2] ggml-cuda : use strided batched GEMM when src0 is a
+ single broadcast matrix
+
+When src0 is one matrix shared by every src1 matrix (ne02 == ne03 == 1),
+express the broadcast with cublasGemmStridedBatchedEx and strideA = 0
+instead of building pointer arrays for cublasGemmBatchedEx.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/ggml-cuda.cu | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 42e2d77..be5f26b 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -2087,6 +2087,19 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+                 ne12*ne13,
+                 cu_compute_type,
+                 CUBLAS_GEMM_DEFAULT_TENSOR_OP));
++    } else if (ne02 == 1 && ne03 == 1 && is_src1_cont_2) {
++        // src0 is a single matrix broadcast over all src1 matrices:
++        // a strided batched GEMM with strideA = 0 avoids building pointer arrays
++        const int64_t smb = ne12 == 1 ? s13 : s12;
++        CUBLAS_CHECK(
++        cublasGemmStridedBatchedEx(cublas_h, CUBLAS_OP_T, CUBLAS_OP_N,
++                ne01, ne11, ne10,
++                alpha, src0_ptr, cu_data_type_a, s01, 0,       // strideA = 0: broadcast
++                       src1_ptr, cu_data_type_b, s11, smb,     // strideB
++                beta,   dst_ptr, cu_data_type,   ldc, ne1*ldc, // strideC
++                ne12*ne13,
++                cu_compute_type,
++                CUBLAS_GEMM_DEFAULT_TENSOR_OP));
+     } else {
+         // use cublasGemmBatchedEx
+         const int64_t ne23 = ne12*ne13;
+-- 
+2.51.0
+

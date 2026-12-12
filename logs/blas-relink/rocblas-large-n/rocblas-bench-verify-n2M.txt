@@ -1,0 +1,24 @@
+### n=2097120
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,2097120,32,1,32,0,32,16,16,1, 0, 1, 3194.75, 672.182,0.836048,2.56857e+06,0.808713
+### n=2097152
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,2097152,32,1,32,0,32,16,16,1, 0, 1, 2677.82, 801.952,0.834499,2.57338e+06,0.802862
+### n=2097184
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,2097184,32,1,32,0,32,16,16,1, 0, 1, 2625.13, 818.062,0.835788,2.56945e+06,0.753927
+### n=2105344
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,2105344,32,1,32,0,32,16,16,1, 0, 1, 2666.83, 808.402,0.834572,2.58321e+06,0.807686
+
+### second run, same command, smaller n (columns: M, N, rocblas-Gflops, norm_error_1)
+16,1024, 18.2806,1.348e-07
+16,65536, 343.444,2.09188e-07
+16,262144, 1104.45,1.84124e-07
+16,524288, 1842.25,2.02546e-07
+16,1048576, 2052.61,1.73738e-07
+16,1572864, 2197.64,0.600705
