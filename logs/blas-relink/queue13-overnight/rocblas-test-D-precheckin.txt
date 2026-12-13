@@ -1,0 +1,88 @@
+### start 2026-12-13T03:21:20Z ROCr=rocr-upstream-fix filter=*pre_checkin*-*known_bug*
+rocBLAS warning: LD_LIBRARY_PATH override may use incompatible rocblas 
+rocBLAS info: Using reference library 'BLAS::BLAS'
+rocBLAS version: 5.2.0.
+rocBLAS-commit-hash: 
+Tensile-commit-hash: 
+hipBLASLt: N/A, as rocBLAS was built without hipBLASLt
+Query device success: there are 1 devices
+-------------------------------------------------------------------------------
+Device ID 0 : AMD Radeon AI PRO R9700 gfx1201
+with 34.2 GB memory, max. SCLK 2350 MHz, max. MCLK 1258 MHz, memoryBusWidth 32 Bytes, compute capability 12.0
+maxGridDimX 2147483647, sharedMemPerBlock 65.5 KB, maxThreadsPerBlock 1024, warpSize 32
+-------------------------------------------------------------------------------
+info: parsing of test data may take a couple minutes before any test output appears...
+
+
+rocBLAS info: Time taken to complete rocBLAS library initialization is 327 milliseconds.
+
+rocBLAS info: maximum library size per device is 0.264241 GB.
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2306976120 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1153968080 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2306976120 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1153968080 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 134217728 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 297079696 bytes (0 GB) as more than free memory (0 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2306976120 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1153968080 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2306976120 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1153968080 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304960000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304000000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 1152048000 bytes (1 GB) as more than free memory (0 GB)
+Warning: skipped allocating 2304096000 bytes (2 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+Warning: skipped allocating 8594227200 bytes (8 GB) as more than free memory (1 GB)
+[==========] 240146 tests from 197 test suites ran. (6244099 ms total)
+[  PASSED  ] 238549 tests.
+[  SKIPPED ] 1597 tests.
+[ SKIPPED  ] 1597 tests.
+[ PASSED   ] 238549 tests.
+[ FAILED   ] 0 tests.
+rocBLAS version: 5.2.0.
+rocBLAS-commit-hash: 
+Tensile-commit-hash: 
+hipBLASLt: N/A, as rocBLAS was built without hipBLASLt
+command line: ./rocblas-test --gtest_filter=*pre_checkin*-*known_bug* --gtest_brief=1 
+### rc=0 end 2026-12-13T05:06:56Z
