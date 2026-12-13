@@ -1,0 +1,4 @@
+[1/4] Building CXX object tools/batched-bench/CMakeFiles/llama-batched-bench.dir/main.cpp.o
+[2/4] Building CXX object tools/batched-bench/CMakeFiles/llama-batched-bench-impl.dir/batched-bench.cpp.o
+[3/4] Linking CXX shared library bin/libllama-batched-bench-impl.so
+[4/4] Linking CXX executable bin/llama-batched-bench

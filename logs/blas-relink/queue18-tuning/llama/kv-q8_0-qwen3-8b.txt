@@ -1,0 +1,10 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 32624 MiB):
+  Device 0: AMD Radeon AI PRO R9700, gfx1201 (0x1201), VMM: no, Wave Size: 32, VRAM: 32624 MiB
+| model                          |       size |     params | backend    | ngl | type_k | type_v |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | -----: | -----: | --: | --------------: | -------------------: |
+| qwen3 8B Q4_K - Medium         |   4.68 GiB |     8.19 B | ROCm       |  99 |   q8_0 |   q8_0 |   1 |          pp2048 |      4158.16 ± 69.71 |
+| qwen3 8B Q4_K - Medium         |   4.68 GiB |     8.19 B | ROCm       |  99 |   q8_0 |   q8_0 |   1 |           tg128 |         96.39 ± 0.61 |
+| qwen3 8B Q4_K - Medium         |   4.68 GiB |     8.19 B | ROCm       |  99 |   q8_0 |   q8_0 |   1 | pp2048 @ d16384 |      2285.27 ± 32.32 |
+| qwen3 8B Q4_K - Medium         |   4.68 GiB |     8.19 B | ROCm       |  99 |   q8_0 |   q8_0 |   1 |  tg128 @ d16384 |         72.78 ± 2.05 |
+
+build: 7d6652de5 (13235)

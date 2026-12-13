@@ -1,0 +1,17 @@
+0.00.505.211 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+0.00.506.033 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+0.00.506.193 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+0.00.511.736 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+0.00.513.165 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+
+llama_batched_bench: n_kv_max = 24576, n_batch = 2048, n_ubatch = 512, flash_attn = 1, is_pp_shared = 0, is_tg_separate = 0, n_gpu_layers = 99, n_threads = 32, n_threads_batch = 32
+
+|    PP |     TG |    B |   N_KV |   T_PP s | S_PP t/s |   T_TG s | S_TG t/s |      T s |    S t/s |
+|-------|--------|------|--------|----------|----------|----------|----------|----------|----------|
+|   512 |    128 |    1 |    640 |    0.195 |  2621.45 |    0.880 |   145.43 |    1.075 |   595.10 |
+|   512 |    128 |    2 |   1280 |    0.346 |  2956.80 |    1.072 |   238.83 |    1.418 |   902.56 |
+|   512 |    128 |    4 |   2560 |    0.708 |  2891.43 |    1.455 |   351.96 |    2.163 |  1183.54 |
+|   512 |    128 |    8 |   5120 |    1.359 |  3015.02 |    1.890 |   541.90 |    3.248 |  1576.26 |
+|   512 |    128 |   16 |  10240 |    2.724 |  3007.35 |    2.732 |   749.76 |    5.456 |  1877.00 |
+|   512 |    128 |   32 |  20480 |    5.448 |  3007.53 |    3.641 |  1124.81 |    9.089 |  2253.24 |
+
