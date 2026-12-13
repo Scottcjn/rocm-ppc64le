@@ -30,6 +30,13 @@ static uint16_t f2bf(float f) { uint32_t u; memcpy(&u, &f, 4); u += 0x7fff + ((u
 static float bf2f(uint16_t b) { uint32_t u = uint32_t(b) << 16; float f; memcpy(&f, &u, 4); return f; }
 
 static int fails = 0, checks = 0;
+// Accumulate the max abs error. fmax() drops NaN arguments, so a NaN or Inf output
+// would be silently skipped; treat any non-finite difference as an infinite error.
+static inline double acc(double e, double d)
+{
+    return std::isfinite(d) ? fmax(e, d) : INFINITY;
+}
+
 static void report(const char* name, double maxerr, double tol)
 {
     checks++;
@@ -73,7 +80,7 @@ static void test_sgemm(rocblas_handle h, bool ta, bool tb, int m, int n, int k)
     CK(hipMemcpy(C.data(), dC, sc * 4, hipMemcpyDeviceToHost));
     refgemm(ta, tb, m, n, k, al, Ad, lda, Bd, ldb, be, Cd, ldc);
     double e = 0;
-    for (size_t i = 0; i < sc; i++) e = fmax(e, fabs(C[i] - Cd[i]));
+    for (size_t i = 0; i < sc; i++) e = acc(e, fabs(C[i] - Cd[i]));
     char name[96];
     snprintf(name, sizeof name, "sgemm %c%c m=%d n=%d k=%d", ta ? 'T' : 'N', tb ? 'T' : 'N', m, n, k);
     report(name, e, 0.0);
@@ -101,7 +108,7 @@ static void test_hgemm(rocblas_handle h, int m, int n, int k)
     CK(hipMemcpy(C.data(), dC, sc * 2, hipMemcpyDeviceToHost));
     refgemm(false, false, m, n, k, 1, Ad, lda, Bd, ldb, 1, Cd, ldc);
     double e = 0;
-    for (size_t i = 0; i < sc; i++) e = fmax(e, fabs(h2f(C[i]) - Cd[i]));
+    for (size_t i = 0; i < sc; i++) e = acc(e, fabs(h2f(C[i]) - Cd[i]));
     char name[96];
     snprintf(name, sizeof name, "hgemm NN m=%d n=%d k=%d", m, n, k);
     report(name, e, 0.0);
@@ -136,11 +143,11 @@ static void test_gemm_ex_bf16(rocblas_handle h, int m, int n, int k, bool bf16_o
         CK(hipMemcpy(Cb.data(), dC, sc * 2, hipMemcpyDeviceToHost));
         for (size_t i = 0; i < sc; i++) {
             // device rounds fp32 result to bf16: compare with RNE of the exact value
-            e = fmax(e, fabs(bf2f(Cb[i]) - bf2f(f2bf((float)Cd[i]))));
+            e = acc(e, fabs(bf2f(Cb[i]) - bf2f(f2bf((float)Cd[i]))));
         }
     } else {
         CK(hipMemcpy(Cf.data(), dC, sc * 4, hipMemcpyDeviceToHost));
-        for (size_t i = 0; i < sc; i++) e = fmax(e, fabs(Cf[i] - Cd[i]));
+        for (size_t i = 0; i < sc; i++) e = acc(e, fabs(Cf[i] - Cd[i]));
     }
     char name[96];
     snprintf(name, sizeof name, "gemm_ex bf16->%s f32acc m=%d n=%d k=%d", bf16_out ? "bf16" : "f32", m, n, k);
@@ -170,7 +177,7 @@ static void test_sgemm_strided_batched(rocblas_handle h, int m, int n, int k, in
         std::vector<double> a(Ad.begin() + b * sa, Ad.begin() + (b + 1) * sa), bb(Bd.begin() + b * sb, Bd.begin() + (b + 1) * sb),
             c(Cd.begin() + b * sc, Cd.begin() + (b + 1) * sc);
         refgemm(false, true, m, n, k, al, a, lda, bb, n, be, c, ldc);
-        for (long i = 0; i < sc; i++) e = fmax(e, fabs(C[b * sc + i] - c[i]));
+        for (long i = 0; i < sc; i++) e = acc(e, fabs(C[b * sc + i] - c[i]));
     }
     (void)ldb;
     char name[96];
@@ -201,7 +208,7 @@ static void test_sgemv(rocblas_handle h, bool t, int m, int n)
                      1));
     CK(hipMemcpy(y.data(), dy, y.size() * 4, hipMemcpyDeviceToHost));
     double e = 0;
-    for (size_t i = 0; i < y.size(); i++) e = fmax(e, fabs(y[i] - yr[i]));
+    for (size_t i = 0; i < y.size(); i++) e = acc(e, fabs(y[i] - yr[i]));
     char name[96];
     snprintf(name, sizeof name, "sgemv %c m=%d n=%d", t ? 'T' : 'N', m, n);
     report(name, e, 0.0);
@@ -231,7 +238,7 @@ static void test_strsm(rocblas_handle h, int m, int n)
                      &al, dL, lda, dB, ldb));
     CK(hipMemcpy(Bf.data(), dB, Bf.size() * 4, hipMemcpyDeviceToHost));
     double e = 0;
-    for (size_t i = 0; i < X.size(); i++) e = fmax(e, fabs(Bf[i] - X[i]));
+    for (size_t i = 0; i < X.size(); i++) e = acc(e, fabs(Bf[i] - X[i]));
     char name[96];
     snprintf(name, sizeof name, "strsm LLNN m=%d n=%d (fp32, diag-dominant)", m, n);
     report(name, e, 1e-4);
@@ -240,6 +247,12 @@ static void test_strsm(rocblas_handle h, int m, int n)
 
 int main()
 {
+    // The checker must reject bad output before we trust its PASS lines.
+    if (!(acc(0, NAN) > 1e300 && acc(0, INFINITY) > 1e300 && acc(0.5, NAN) > 1e300 && acc(0, 0.25) == 0.25)) {
+        printf("checker self-test FAILED: non-finite errors are not caught\n");
+        return 2;
+    }
+    printf("checker self-test PASS (NaN/Inf outputs count as failures)\n");
     rocblas_handle h;
     CK(rocblas_create_handle(&h));
     int sizes[][3] = {{1, 1, 1}, {7, 5, 3}, {64, 64, 64}, {127, 129, 65}, {256, 256, 256}, {1024, 1024, 1024}};
