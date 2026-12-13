@@ -1,0 +1,27 @@
+# rocBLAS gemm_ex f16 -> f32, T,N, m=16, k=32: bisect of the large-n failure on gfx1201 (R9700),
+# POWER9 host, rocBLAS 7.2.4 built on ppc64le. One run per n, verified against the CPU (-v 1).
+# Correct at n = 1,048,576 = 2^20 (norm error 1.73738e-07, rocblas-bench-verify-n2M.txt).
+# Command per n:
+#   rocblas-bench -f gemm_ex --transposeA T --transposeB N -m 16 -n $n -k 32 --alpha 1 \
+#     --a_type f16_r --lda 32 --b_type f16_r --ldb 32 --beta 0 --c_type f32_r --ldc 16 \
+#     --d_type f32_r --ldd 16 --compute_type f32_r -v 1 -i 1 -j 0
+### n=1048577
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,1048577,32,1,32,0,32,16,16,1, 0, 1, 2517.85, 426.453,0.83813,1.28112e+06,0.00593867
+### n=1048608
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,1048608,32,1,32,0,32,16,16,1, 0, 1, 2578.13, 416.493,0.837287,1.28244e+06,0.0112244
+### n=1050000
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,1050000,32,1,32,0,32,16,16,1, 0, 1, 2435.48, 441.473,0.836586,1.28522e+06,0.0374392
+### n=1100000
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,1100000,32,1,32,0,32,16,16,1, 0, 1, 2597.41, 433.663,0.838977,1.34259e+06,0.22391
+### n=1310720
+rocBLAS info: maximum library size per device is 0.264241 GB.
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+T,N,16,1310720,32,1,32,0,32,16,16,1, 0, 1, 2704.18, 496.334,0.834206,1.60893e+06,0.487243
