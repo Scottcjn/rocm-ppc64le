@@ -1,0 +1,10 @@
+ROCr builds used in the regression matrix (all installed under /opt inside the sid chroot)
+7.2.4 line (rocm-systems rocm-7.2.4 + local ppc64le patches: cpu_arch fences, vDSO skip, WC ordering):
+  rocr-vawait-base  7.2.4 + ppc patches, NO page-table wait (shows the VMM/graph race)
+  rocr-vawait       + wait for the GPU VA page-table update (our 0001; same idea as upstream #6926)
+  rocr-hwsync       + full sync before the SDMA wptr/doorbell stores (SDMA ordering fix)
+upstream develop line (rocm-systems develop 2b2bd2a13f, built 2026-12-11; includes #6926):
+  rocr-upstream-base  develop as is (test-only gfx1310->gfx1200 kernel-slot hack, not in any patch)
+  rocr-upstream-fix   + our SDMA doorbell fence (rocm-systems PR #18243)
+  rocr-upstream-fix2  + follow-up store_fence in SdmaQueue::RingDoorbell
+HIP is /opt/clr-numafix (clr 7.2.4 + NUMA patch) in every run.

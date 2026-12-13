@@ -1,0 +1,2 @@
+captured ws=0x7fffb99c0000 bytes=131072
+B ok sum=5.36874e+08 expect=5.36874e+08

@@ -1,0 +1,17 @@
+HSA_ALLOCATE_QUEUE_DEV_MEM=(unset)
+round0 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  550.7 ms, 2.75 us/dispatch
+round0 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1323.4 ms, 6.62 us/dispatch
+round1 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  711.2 ms, 3.56 us/dispatch
+round1 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1329.5 ms, 6.65 us/dispatch
+round2 single-stream: streams=1 dispatches/stream=200000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  798.5 ms, 3.99 us/dispatch
+round2 four-stream: streams=4 dispatches/stream=50000 executed=200000 expected=200000 state_mismatches=0 -> PASS
+  1320.7 ms, 6.60 us/dispatch
+STRESS PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /opt/rocr-upstream-fix2/lib/libhsa-runtime64.so.1.22.0
+LOADED: /opt/clr-numafix/libamdhip64.so.7.2.53211

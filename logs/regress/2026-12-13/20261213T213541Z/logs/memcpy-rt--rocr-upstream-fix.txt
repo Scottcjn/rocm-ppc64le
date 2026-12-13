@@ -1,0 +1,22 @@
+pageable    1024 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable    1024 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable    1024 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable   65536 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pageable 1048576 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned      1024 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned     65536 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep0: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep1: device_checksum match, roundtrip byte mismatches=0 -> PASS
+pinned   1048576 KiB rep2: device_checksum match, roundtrip byte mismatches=0 -> PASS
+MEMCPY PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /opt/rocr-upstream-fix/lib/libhsa-runtime64.so.1.22.0
+LOADED: /opt/clr-numafix/libamdhip64.so.7.2.53211

@@ -1,0 +1,2 @@
+captured(hostsleep) ws=0x7fff805c0000 bytes=131072
+H ok sum=5.36874e+08 expect=5.36874e+08

@@ -1,0 +1,1 @@
+iter 20: vmmloop.hip:29 hipStreamSynchronize(s) -> 700 an illegal memory access was encountered

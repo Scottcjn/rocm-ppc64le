@@ -1,0 +1,2 @@
+captured ws=0x7fffa81c0000 bytes=131072
+gp.hip:43 hipGraphLaunch(ge,s) -> 700 an illegal memory access was encountered

@@ -1,0 +1,7 @@
+device count: 1
+dev 0: name='AMD Radeon AI PRO R9700' gcnArchName='gfx1201' CUs=32 clock=2350000 kHz mem=31.86 GiB pciBus=0000:03:00 warpSize=32
+  isLargeBar=1 hostNativeAtomicSupported=0 pciDomain=0
+runtime 70253211 driver 70253211
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /opt/rocr-upstream-fix2/lib/libhsa-runtime64.so.1.22.0
+LOADED: /opt/clr-numafix/libamdhip64.so.7.2.53211

@@ -1,0 +1,5 @@
+vectorAdd N=67108864 kernel 3.696 ms, mismatches=0
+VADD PASS
+LOADED: /usr/lib/powerpc64le-linux-gnu/libamd_comgr.so.3.0.0
+LOADED: /opt/rocr-vawait-base/lib/libhsa-runtime64.so.1.18.0
+LOADED: /opt/clr-numafix/libamdhip64.so.7.2.53211
