@@ -1,0 +1,8 @@
+base N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 129490, 1061.39
+pr16116 filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+base N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 117185, 9382.69
+pr16116 filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+base N,N,16,1048576,32,1,16,0,32,16,16,1, 10, 50, 4467.02, 240.371
+pr16116 filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+base N,N,16,1048577,32,1,16,0,32,16,16,1, 10, 50, 4479.09, 239.724
+pr16116 filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]

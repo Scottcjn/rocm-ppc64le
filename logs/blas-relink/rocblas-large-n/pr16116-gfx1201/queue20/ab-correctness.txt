@@ -1,0 +1,80 @@
+########## lib=base type=h transA=N m=16 n=1048560 k=32 tiles16=65535 tiles64=16384
+N,N,16,1048560,32,1,16,0,32,16,16,1, 0, 1, 2628.26, 408.531,2.03391,527913,1.87831e-07
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA1_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=16 n=1048560 k=32 tiles16=65535 tiles64=16384
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=16 n=1048576 k=32 tiles16=65536 tiles64=16384
+N,N,16,1048576,32,1,16,0,32,16,16,1, 0, 1, 2528.29, 424.691,2.3275,461329,1.8701e-07
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA1_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=16 n=1048576 k=32 tiles16=65536 tiles64=16384
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=16 n=1048577 k=32 tiles16=65537 tiles64=16385
+N,N,16,1048577,32,1,16,0,32,16,16,1, 0, 1, 2548.51, 421.321,1.90988,562205,0.00951973
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA1_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=16 n=1048577 k=32 tiles16=65537 tiles64=16385
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=16 n=1048592 k=32 tiles16=65537 tiles64=16385
+N,N,16,1048592,32,1,16,0,32,16,16,1, 0, 1, 2291.71, 468.541,1.92199,558671,0.0111005
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA1_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=16 n=1048592 k=32 tiles16=65537 tiles64=16385
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=16 n=2097153 k=32 tiles16=131073 tiles64=32769
+N,N,16,2097153,32,1,16,0,32,16,16,1, 0, 1, 3316.01, 647.612,2.48079,865645,0.786517
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA1_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=16 n=2097153 k=32 tiles16=131073 tiles64=32769
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=T m=16 n=1048577 k=128 tiles16=65537 tiles64=16385
+Running kernel: Cijk_Alik_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x32_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB1_EPS0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA128_LBSPPB0_LBSPPM0_LPA16_LPB0_LPM0_LRVW8_LWPMn1_MIAV1_MIWT1_1_MO40_NTn1_NTA0_NT
+T,N,16,1048577,128,1,128,0,128,16,16,1, 0, 1, 5344.98, 803.553,0.828443,5.18439e+06,0.00893974
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=T m=16 n=1048577 k=128 tiles16=65537 tiles64=16385
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=64 n=4194304 k=32 tiles16=262144 tiles64=65536
+N,N,64,4194304,32,1,64,0,32,64,64,1, 0, 1, 6899.63, 2489.97,5.70202,3.01294e+06,1.81931e-07
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT64x64x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT2_2_MO40_NTn1_NTA
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=64 n=4194304 k=32 tiles16=262144 tiles64=65536
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=h transA=N m=64 n=4194368 k=32 tiles16=262148 tiles64=65537
+N,N,64,4194368,32,1,64,0,32,64,64,1, 0, 1, 6559, 2619.32,5.45079,3.15186e+06,0.0125328
+Running kernel: Cijk_Ailk_Bljk_HSS_BH_Bias_HA_S_SAV_UserArgs_MT64x64x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTLA0_DTLB0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT2_2_MO40_NTn1_NTA
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=h transA=N m=64 n=4194368 k=32 tiles16=262148 tiles64=65537
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=f transA=N m=16 n=4194304 k=32 tiles16=262144 tiles64=65536
+N,N,16,4194304,32,1,16,0,32,16,16,1, 0, 1, 1766.6, 2431.2,4.41924,971880,0
+Running kernel: Cijk_Ailk_Bljk_SB_MT128x64x8_SN_AMAS0_BL0_BS1_GLVWA1_GLVWB1_GRVW1_GSU1_GSUASB_K1_LRVW1_NLCA1_NLCB1_PGR0_PLR0_SIA1_SU32_SUS256_SVW4_TT8_4_USFGRO0_VAW1_VS1_VW1_VWB1_WG16_16_1_WGM8
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=f transA=N m=16 n=4194304 k=32 tiles16=262144 tiles64=65536
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:
+########## lib=base type=f transA=N m=16 n=4194368 k=32 tiles16=262148 tiles64=65537
+N,N,16,4194368,32,1,16,0,32,16,16,1, 0, 1, 1810.02, 2372.92,4.41805,972156,0.002586
+Running kernel: Cijk_Ailk_Bljk_SB_MT128x64x8_SN_AMAS0_BL0_BS1_GLVWA1_GLVWB1_GRVW1_GSU1_GSUASB_K1_LRVW1_NLCA1_NLCB1_PGR0_PLR0_SIA1_SU32_SUS256_SVW4_TT8_4_USFGRO0_VAW1_VS1_VW1_VWB1_WG16_16_1_WGM8
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+########## lib=pr16116 type=f transA=N m=16 n=4194368 k=32 tiles16=262148 tiles64=65537
+filesystem error: directory iterator cannot open directory: No such file or directory [/opt/rocblas-pr16116/lib/rocblas/library]
+rocBLAS error: Cannot read /opt/rocblas-pr16116/lib/rocblas/library/TensileLibrary.dat: No such file or directory for GPU arch : gfx1201
+rocBLAS error: Could not initialize Tensile host:

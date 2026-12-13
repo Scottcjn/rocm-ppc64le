@@ -1,0 +1,16 @@
+### rocblas-p9 USE_HIPBLASLT=0 f16 m=16 n=1048577
+      1 N,N,16,1048577,32,1,16,0,32,16,16,1, 0, 1, 918.079, 1169.55,2.31095,464633,0
+      3 Running kernel: Cijk_Ailk_Bljk_HSS_BH_MT128x32x16
+      1 transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+### rocblas-pr16116 USE_HIPBLASLT=0 f16 m=16 n=1048577
+      1 N,N,16,1048577,32,1,16,0,32,16,16,1, 0, 1, 891.477, 1204.45,2.31666,463487,0
+      3 Running kernel: Cijk_Ailk_Bljk_HSS_BH_MT128x32x16
+      1 transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+### rocblas-p9 USE_HIPBLASLT=0 f16 m=16 n=2097153
+      1 N,N,16,2097153,32,1,16,0,32,16,16,1, 0, 1, 949.555, 2261.57,2.42923,884018,0.000296286
+      3 Running kernel: Cijk_Ailk_Bljk_HSS_BH_MT128x32x16
+      1 transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1
+### rocblas-pr16116 USE_HIPBLASLT=0 f16 m=16 n=2097153
+      1 N,N,16,2097153,32,1,16,0,32,16,16,1, 0, 1, 926.923, 2316.79,2.27258,944954,0
+      9 Running kernel: Cijk_Ailk_Bljk_HSS_BH_MT128x32x16
+      1 transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us,CPU-Gflops,CPU-us,norm_error_1

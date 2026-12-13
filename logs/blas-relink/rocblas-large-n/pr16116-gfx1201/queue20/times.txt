@@ -1,0 +1,10 @@
+2026-12-13T20:54:57Z QUEUED
+2026-12-13T20:54:57Z START
+backport applied
+2026-12-13T20:56:09Z build patched rc=0
+b48f011e93367bbd453d30cd62412057  /srv/sid-rocm/opt/rocblas-pr16116/lib/librocblas.so.5.2
+36c4ad6e6a7c78484d0f0198058bca3c  /srv/sid-rocm/opt/rocblas-p9/lib/librocblas.so.5.2
+2026-12-13T20:57:10Z build restored rc=0
+2026-12-13T21:01:23Z A/B done rows=10/20
+2026-12-13T21:01:31Z perf done rows=4/8
+2026-12-13T21:01:31Z DONE
