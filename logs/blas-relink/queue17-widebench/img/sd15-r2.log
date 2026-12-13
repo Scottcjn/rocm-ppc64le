@@ -1,0 +1,32 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 32624 MiB):
+  Device 0: AMD Radeon AI PRO R9700, gfx1201 (0x1201), VMM: no, Wave Size: 32, VRAM: 32624 MiB
+[I] Detected model family: SD 1.x (v1-5-pruned-emaonly.safetensors) --- generation.cpp:139
+[I] loading 1/1145 tensors from /root/models/sd15/v1-5-pruned-emaonly.safetensors --- model_loader.cpp:1226
+  |##################################################| 1/1 -   0.38MB/s[K
+[I] loading tensors completed, taking 0.01s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] flash attention auto: ROCm0 -> on (HIP MMA) --- flash_attn.cpp:85
+[I] conv2d direct auto: ROCm0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] conv3d direct auto: ROCm0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] Diffusion model weights: 2155.33 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 469.44 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 159.68 MiB --- model_runtime.cpp:504
+[I] loading 196/1145 tensors from /root/models/sd15/v1-5-pruned-emaonly.safetensors --- model_loader.cpp:1226
+  |##                                                |   5/196 -   0.00MB/s[K  |###########                                       |  43/196 -  34.95MB/s[K  |#############                                     |  50/196 -  62.20MB/s[K  |#################                                 |  64/196 -  60.31MB/s[K  |########################                          |  93/196 - 275.73MB/s[K  |############################                      | 106/196 - 229.57MB/s[K  |##################################                | 130/196 - 232.40MB/s[K  |########################################          | 155/196 - 223.24MB/s[K  |############################################      | 170/196 - 217.87MB/s[K  |##################################################| 196/196 - 226.45MB/s[K
+[I] loading tensors completed, taking 2.07s (read: 1.87s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.03s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 2.24 s --- executor.cpp:249
+[I] encode_prompt completed in 11.64 ms --- executor.cpp:249
+[I] running in eps-prediction mode --- denoising_parameterization.cpp:55
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler_a, steps=20 --- sampling.cpp:59
+[I] loading 686/1145 tensors from /root/models/sd15/v1-5-pruned-emaonly.safetensors --- model_loader.cpp:1226
+  |#                                                 |  12/686 -   0.00MB/s[K  |###############                                   | 197/686 -   1.30GB/s[K  |######################                            | 290/686 -   1.77GB/s[K  |#########################                         | 338/686 -   1.54GB/s[K  |################################                  | 438/686 -   1.62GB/s[K  |###################################               | 479/686 -   1.64GB/s[K  |#########################################         | 549/686 -   1.74GB/s[K  |################################################  | 655/686 -   1.94GB/s[K  |##################################################| 686/686 -   1.99GB/s[K
+[I] loading tensors completed, taking 1.61s (read: 0.46s, memcpy: 0.00s, convert: 0.50s, copy_to_backend: 0.36s) --- model_loader.cpp:1490
+  |==>                                               |  1/20 -   2.12s/it - ETA 00:40[K  |=====>                                            |  2/20 -   7.76it/s - ETA 00:20[K  |=======>                                          |  3/20 -   1.15s/it - ETA 00:19[K  |==========>                                       |  4/20 -   6.48it/s - ETA 00:14[K  |============>                                     |  5/20 -   8.24it/s - ETA 00:11[K  |===============>                                  |  6/20 -   6.04it/s - ETA 00:08[K  |=================>                                |  7/20 -   8.07it/s - ETA 00:07[K  |====================>                             |  8/20 -   8.35it/s - ETA 00:06[K  |======================>                           |  9/20 -   6.92it/s - ETA 00:05[K  |=========================>                        | 10/20 -   8.39it/s - ETA 00:04[K  |===========================>                      | 11/20 -   8.46it/s - ETA 00:03[K  |==============================>                   | 12/20 -   8.38it/s - ETA 00:03[K  |================================>                 | 13/20 -   8.42it/s - ETA 00:02[K  |===================================>              | 14/20 -   8.38it/s - ETA 00:02[K  |=====================================>            | 15/20 -   8.43it/s - ETA 00:01[K  |========================================>         | 16/20 -   8.35it/s - ETA 00:01[K  |==========================================>       | 17/20 -   8.43it/s - ETA 00:00[K  |=============================================>    | 18/20 -   8.40it/s - ETA 00:00[K  |===============================================>  | 19/20 -   8.43it/s - ETA 00:00[K  |==================================================| 20/20 -   8.42it/s[K
+[I] sample completed in 5.54 s --- executor.cpp:249
+[I] loading 140/1145 tensors from /root/models/sd15/v1-5-pruned-emaonly.safetensors --- model_loader.cpp:1226
+  |####                                              |   9/140 -   0.00MB/s[K  |##################################################| 140/140 - 767.44MB/s[K
+[I] loading tensors completed, taking 0.25s (read: 0.04s, memcpy: 0.00s, convert: 0.02s, copy_to_backend: 0.08s) --- model_loader.cpp:1490
+[I] vae_decode completed in 448.89 ms --- executor.cpp:249
+[I] save result image 0 to '/root/bringup/queue17/img/sd15-r2.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557

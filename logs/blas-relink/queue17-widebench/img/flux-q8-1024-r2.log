@@ -1,0 +1,31 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 32624 MiB):
+  Device 0: AMD Radeon AI PRO R9700, gfx1201 (0x1201), VMM: no, Wave Size: 32, VRAM: 32624 MiB
+[I] Detected model family: Flux (flux1-schnell-Q8_0.gguf) --- generation.cpp:139
+[I] flash attention auto: ROCm0 -> on (HIP MMA) --- flash_attn.cpp:85
+[I] conv2d direct auto: ROCm0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] conv3d direct auto: ROCm0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] Diffusion model weights: 12105.87 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 5061.18 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:504
+[I] loading 196/392 tensors from /root/models/flux1-schnell/clip_l.safetensors --- model_loader.cpp:1226
+  |####                                              |  12/196 -   0.00MB/s[K  |###########                                       |  43/196 -  11.59MB/s[K  |########################                          |  92/196 - 110.55MB/s[K  |############################                      | 108/196 -  96.29MB/s[K  |######################################            | 146/196 - 103.12MB/s[K  |##################################################| 196/196 - 214.36MB/s[K
+[I] loading tensors completed, taking 1.10s (read: 0.92s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.05s) --- model_loader.cpp:1490
+[I] loading 219/219 tensors from /root/models/flux1-schnell/t5-v1_1-xxl-encoder-Q8_0.gguf --- model_loader.cpp:1226
+  |###                                               |   9/219 -   0.00MB/s[K  |######                                            |  25/219 - 377.27MB/s[K  |#########                                         |  38/219 - 841.87MB/s[K  |##########                                        |  43/219 - 730.82MB/s[K  |###########                                       |  45/219 - 622.39MB/s[K  |###########                                       |  47/219 - 515.57MB/s[K  |############                                      |  50/219 - 472.36MB/s[K  |#############                                     |  55/219 - 471.68MB/s[K  |##############                                    |  58/219 - 460.29MB/s[K  |##############                                    |  61/219 - 456.14MB/s[K  |###############                                   |  62/219 - 477.11MB/s[K  |################                                  |  66/219 - 456.79MB/s[K  |#######################                           |  97/219 - 683.26MB/s[K  |################################                  | 140/219 - 992.46MB/s[K  |##########################################        | 180/219 -   1.19GB/s[K  |#############################################     | 195/219 -   1.25GB/s[K  |##################################################| 219/219 -   1.43GB/s[K
+[I] loading tensors completed, taking 3.30s (read: 2.68s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.49s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 5.24 s --- executor.cpp:249
+[I] running in Flux FLOW mode --- denoising_parameterization.cpp:72
+[I] get_sigmas with Flux scheduler --- denoiser.hpp:1198
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] loading 776/776 tensors from /root/models/flux1-schnell/flux1-schnell-Q8_0.gguf --- model_loader.cpp:1226
+  |#                                                 |  12/776 -   0.00MB/s[K  |####                                              |  47/776 -   1.02GB/s[K  |#####                                             |  64/776 -   1.07GB/s[K  |#######                                           |  96/776 -   1.49GB/s[K  |#########                                         | 128/776 -   1.62GB/s[K  |############                                      | 178/776 -   2.05GB/s[K  |###############                                   | 226/776 -   2.27GB/s[K  |##################                                | 274/776 -   2.40GB/s[K  |######################                            | 334/776 -   2.60GB/s[K  |###########################                       | 409/776 -   2.90GB/s[K  |##############################                    | 465/776 -   3.03GB/s[K  |################################                  | 490/776 -   2.87GB/s[K  |##################################                | 514/776 -   2.83GB/s[K  |####################################              | 550/776 -   2.86GB/s[K  |#####################################             | 572/776 -   2.81GB/s[K  |########################################          | 616/776 -   2.86GB/s[K  |###########################################       | 653/776 -   2.88GB/s[K  |############################################      | 681/776 -   2.84GB/s[K  |################################################  | 737/776 -   2.96GB/s[K  |##################################################| 776/776 -   2.94GB/s[K
+[I] loading tensors completed, taking 4.02s (read: 0.52s, memcpy: 0.00s, convert: 0.02s, copy_to_backend: 3.11s) --- model_loader.cpp:1490
+  |============>                                     | 1/4 -   6.24s/it - ETA 00:18[K  |=========================>                        | 2/4 -   1.85s/it - ETA 00:08[K  |=====================================>            | 3/4 -   2.31s/it - ETA 00:03[K  |==================================================| 4/4 -   1.90s/it[K
+[I] sample completed in 12.35 s --- executor.cpp:249
+[I] loading 138/244 tensors from /root/models/flux1-schnell/ae.safetensors --- model_loader.cpp:1226
+  |####                                              |  11/138 -   0.00MB/s[K  |##################################################| 138/138 - 935.65MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.02s, copy_to_backend: 0.09s) --- model_loader.cpp:1490
+[I] vae_decode completed in 1.15 s --- executor.cpp:249
+[I] save result image 0 to '/root/bringup/queue17/img/flux-q8-1024-r2.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557

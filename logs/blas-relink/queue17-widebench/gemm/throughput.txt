@@ -1,0 +1,72 @@
+### f32 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 7577.79, 283.392
+### f32 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 13167.9, 1304.68
+### f32 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 13757.6, 9990.04
+### f32 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 13981.1, 78642.6
+### f64 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 804.226, 2670.25
+### f64 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 819.291, 20969.2
+### f64 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 859.447, 159916
+### f64 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 857.935, 1.28158e+06
+### f16-f16 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 81276.7, 26.4219
+### f16-f16 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 113719, 151.073
+### f16-f16 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 127479, 1078.13
+### f16-f16 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 117060, 9392.7
+### f16-f32 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 65336.3, 32.8681
+### f16-f32 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 117915, 145.697
+### f16-f32 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 127067, 1081.63
+### f16-f32 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 116133, 9467.66
+### bf16-f32 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 67399.7, 31.8619
+### bf16-f32 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 117740, 145.913
+### bf16-f32 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 129185, 1063.9
+### bf16-f32 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 117488, 9358.52
+### i8-i32 n=1024
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,1024,1024,1024,1,1024,0,1024,1024,1024,1, 10, 50, 52597.8, 40.8284
+### i8-i32 n=2048
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,2048,2048,2048,1,2048,0,2048,2048,2048,1, 10, 50, 75697.6, 226.954
+### i8-i32 n=4096
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,4096,4096,4096,1,4096,0,4096,4096,4096,1, 10, 50, 80509.2, 1707.12
+### i8-i32 n=8192
+transA,transB,M,N,K,alpha,lda,beta,ldb,ldc,ldd,batch_count,cold_iters,hot_iters,rocblas-Gflops,us
+N,N,8192,8192,8192,1,8192,0,8192,8192,8192,1, 10, 50, 83662.1, 13142.3

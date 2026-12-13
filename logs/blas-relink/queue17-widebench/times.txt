@@ -1,0 +1,30 @@
+2026-12-13T16:31:08Z QUEUED
+2026-12-13T16:31:08Z START
+2026-12-13T16:31:08Z sensors=/sys/class/hwmon/hwmon3 level=
+2026-12-13T16:33:05Z A gemm done ok=24/24
+2026-12-13T16:33:58Z B pp-long qwen3-8b rc=0
+2026-12-13T16:34:20Z B tg-depth qwen3-8b rc=0
+2026-12-13T16:36:15Z B pp-long gpt-oss-20b rc=0
+2026-12-13T16:36:34Z B tg-depth gpt-oss-20b rc=0
+2026-12-13T16:36:48Z B pp-long tinyllama rc=0
+2026-12-13T16:36:55Z B tg-depth tinyllama rc=0
+2026-12-13T16:37:08Z B pp8192-fa0 qwen3-8b patched rc=0
+2026-12-13T16:40:38Z B pp8192-fa0 qwen3-8b master rc=0
+2026-12-13T16:40:54Z B pp8192-fa0 gpt-oss-20b patched rc=0
+2026-12-13T16:43:17Z B pp8192-fa0 gpt-oss-20b master rc=0
+2026-12-13T16:50:57Z C tbo perf MUL_MAT rc=0 lines=247
+2026-12-13T17:01:53Z C tbo perf FLASH_ATTN_EXT rc=0 lines=295
+2026-12-13T17:02:25Z D sd15-r1 rc=0 wall=32.1
+2026-12-13T17:02:34Z D sd15-r2 rc=0 wall=9.0
+2026-12-13T17:03:36Z D sdxl-r1 rc=0 wall=61.3
+2026-12-13T17:03:59Z D sdxl-r2 rc=0 wall=23.0
+2026-12-13T17:05:59Z D flux-q8-1024-r1 rc=0 wall=120.8
+2026-12-13T17:06:19Z D flux-q8-1024-r2 rc=0 wall=19.9
+2026-12-13T17:07:15Z D flux-q4-1024 rc=0 wall=55.9
+2026-12-13T17:07:26Z E bench ggml-large-v3-turbo rc=0
+2026-12-13T17:07:28Z E jfk ggml-large-v3-turbo rc=0
+2026-12-13T17:07:33Z E bench ggml-large-v3-turbo-q5_0 rc=0
+2026-12-13T17:07:34Z E jfk ggml-large-v3-turbo-q5_0 rc=0
+2026-12-13T17:52:39Z F soak rounds=257
+2026-12-13T17:52:39Z maxtemp_mC=92000
+2026-12-13T17:52:39Z DONE
