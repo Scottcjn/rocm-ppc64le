@@ -1,0 +1,3 @@
+7d6652de5 ggml-hip : avoid pointer-array batched GEMM for GQA broadcast
+05be7ebff ggml-cuda : use strided batched GEMM when src0 is a single broadcast matrix
+b344b48b1 llama: for dflash with mrope, generate sections if gguf don't have it (#34486)
