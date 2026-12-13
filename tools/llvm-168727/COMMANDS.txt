@@ -1,0 +1,23 @@
+# All run inside the sid chroot (/root/bringup/hip/chroot-enter.sh), 2026-12-13.
+# Needs no ROCm/HIP headers.
+
+RF="--target=powerpc64le-linux-gnu -x hip --offload-host-only -nogpuinc -nogpulib"
+
+# CRASH (segfault in SelectionDAG::FoldConstantArithmetic, PowerPC ISel), at -O0, -O1, -O3:
+/usr/lib/llvm-22/bin/clang++ $RF -O1 -c repro.cpp -o /dev/null        # Debian clang 22.1.8 (4)
+
+# OK, at -O0, -O1, -O3:
+/opt/clang-bf16/bin/clang++   $RF -O1 -c repro.cpp -o /dev/null       # clang 22.1.8 + local patch 0003
+/usr/lib/llvm-23/bin/clang++  $RF -O1 -c repro.cpp -o /dev/null       # Debian clang 23.1.7 (1)
+
+# Show the bad constant (the frontend bug, before any backend runs):
+/usr/lib/llvm-22/bin/clang++ $RF -O0 -S -emit-llvm repro.cpp -o - | grep fcmp
+#   clang 22.1.8 :  %17 = fcmp contract une half %16, i16 0          <- invalid IR
+#   clang-bf16   :  %17 = fcmp contract une half %16, 0xH0000
+#   clang 23.1.7 :  %17 = fcmp contract une half %16, 0.000000e+00
+
+# repro-clang22-O1.ll is clang 22's -O1 output, kept as evidence only. It is NOT an llc
+# reproducer: the IR is invalid, so llc/opt/llvm-reduce refuse to parse it
+# ("expected value token"), and the .bc form is rejected too ("Invalid record").
+# The crash can only be reached from clang, which runs the backend with the verifier off.
+
