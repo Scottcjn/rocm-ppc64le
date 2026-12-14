@@ -1,0 +1,7 @@
+	librocblas.so.5 => /opt/rocblas-p9/lib/librocblas.so.5
+	libamdhip64.so.7 => /opt/clr-numafix/libamdhip64.so.7
+	libhipblaslt.so.1 => /opt/rocblas-p9/lib/libhipblaslt.so.1
+	libhsa-runtime64.so.1 => /opt/rocr-hwsync/lib/libhsa-runtime64.so.1
+# The client banner says "hipBLASLt: N/A, as rocBLAS was built without hipBLASLt"; that line comes from
+# the client binary's own build flags. The librocblas actually loaded (above) is the hipBLASLt-enabled
+# build and links libhipblaslt.so.1.
