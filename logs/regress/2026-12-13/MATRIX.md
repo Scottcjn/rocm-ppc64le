@@ -1,6 +1,6 @@
 # Hardware regression matrix v0 (2026-12-13)
 
-R9700 (gfx1201) on POWER9, Debian kernel 7.3.4 (4 KiB pages), HIP = clr 7.2.4 + NUMA patch, rocBLAS 7.2.4.
+R9700 (gfx1201) on POWER9, Debian kernel 7.3.4+deb13-powerpc64le-64k (**64 KiB pages**; corrected 2026-12-14, an earlier version of this file said 4 KiB — see env.txt in each run), HIP = clr 7.2.4 + NUMA patch, rocBLAS 7.2.4.
 Runner: [tools/regress/regress-v0.sh](../../../tools/regress/regress-v0.sh). ROCr builds: [ROCR-LEGEND.txt](ROCR-LEGEND.txt).
 Raw CSVs and per-test logs are in the two timestamped directories.
 

@@ -212,7 +212,7 @@ data. `HIP_MEM_POOL_USE_VM=0` makes the rocBLAS graph test pass. Not ppc64el-spe
 **Update 2026-12-14: already fixed upstream, so this is a backport for 7.2.x.** rocm-systems #6926
 ("Use DRM_IOCTL_SYNCOBJ_TIMELINE_WAIT ioctl in hsaKmt map/unmap ops", merged 2026-06-23) waits for the
 page-table update; it is not in the `rocm-7.2.4` tag. With a 7.2.4 ROCr that carries the wait (our own
-4-file patch, same idea) the VMM and graph tests pass on a 4k-page kernel, and the full pre_checkin
+4-file patch, same idea) the VMM and graph tests pass on the 64 KiB-page kernel (not yet re-run on 4 KiB), and the full pre_checkin
 passes with HIP defaults: 238,606 passed, 0 failed (`logs/regress/2026-12-13/MATRIX.md`,
 `logs/blas-relink/precheckin-724-vmpool`). Neither the #6926 backport nor our patch is in the
 rocr-runtime debdiff yet. Every patch and its upstream state: [PATCH-LEDGER.md](PATCH-LEDGER.md).

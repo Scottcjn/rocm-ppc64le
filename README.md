@@ -11,7 +11,7 @@ Getting AMD ROCm running on **POWER9 (ppc64le)** with a current AMD GPU, and sen
 | System | Raptor Talos II, fully open firmware |
 | CPU | 2× POWER9, 8 cores each, 64 threads (SMT4) |
 | GPU | AMD Radeon AI PRO R9700 (Navi 48, **gfx1201**, RDNA4, 32 GB) |
-| OS | Debian 13 (trixie), 4 KiB pages |
+| OS | Debian 13 (trixie). Bring-up was on the stock 4 KiB-page kernel; since the 64 KiB work (row below) the box runs `7.3.4+deb13-powerpc64le-64k`, so the regression matrix and 7.2.4 pre_checkin results are 64 KiB-page results |
 
 ## Status (2026-12-05)
 
