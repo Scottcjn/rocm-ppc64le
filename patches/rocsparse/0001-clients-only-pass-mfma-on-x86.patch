@@ -15,7 +15,7 @@ Description: rocsparse-test is compiled with -mfma unconditionally. -mfma is
  Only add -mfma when CMAKE_SYSTEM_PROCESSOR is an x86 processor. The compile
  options and their order are unchanged on x86.
 Author: Scott <121303252+Scottcjn@users.noreply.github.com>
-Forwarded: no
+Forwarded: not-needed (already fixed upstream by ROCm/rocm-libraries#8298, merged 2026-06-17, not in rocm-7.2.4; this is an equivalent 7.2.4 backport)
 Applies-To: rocm-libraries tag rocm-7.2.4, apply with -p1 in projects/rocsparse
 ---
  clients/tests/CMakeLists.txt | 8 +++++++-

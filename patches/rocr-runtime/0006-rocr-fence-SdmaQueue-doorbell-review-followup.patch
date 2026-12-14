@@ -1,0 +1,64 @@
+From cc3ed55d6815b6832a37914ef1453ee827cb8074 Mon Sep 17 00:00:00 2001
+From: Scott <121303252+Scottcjn@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 12:19:21 -0600
+Subject: [PATCH] fix(rocr): fence the SdmaQueue doorbell too; clarify blit
+ fence comment
+
+Review follow-up:
+- SdmaQueue::RingDoorbell (behind StoreRelaxed/StoreRelease) published
+  wptr -> doorbell with a release fence, which is lwsync on POWER and does
+  not order normal-memory stores against the device-memory doorbell. Use
+  store_fence() there, matching BlitSdma::ReleaseWriteAddress.
+- Replace the stale "ensured by release semantics" comment in the blit
+  path and note that the second sfence is redundant but cheap on x86.
+
+Signed-off-by: Scott <121303252+Scottcjn@users.noreply.github.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp  | 10 ++++------
+ runtime/hsa-runtime/core/runtime/amd_sdma_queue.cpp |  5 ++++-
+ 2 files changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp b/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
+index a38c342c92..ab53c13017 100644
+--- a/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
++++ b/runtime/hsa-runtime/core/runtime/amd_blit_sdma.cpp
+@@ -2101,14 +2101,12 @@ void BlitSdma<useGCR, scopeFields>::UpdateWriteAndDoorbellRegister(uint64_t curr
+       *queue_wptr_ = new_index;
+ 
+       // The packets and the write pointer are stores to normal memory; the
+-      // doorbell is a store to device memory. A release store does not order
+-      // the two on every CPU (lwsync on POWER), so fence explicitly.
++      // doorbell is a store to device memory. Release semantics alone do not
++      // order the two on every CPU (a release fence is lwsync on POWER), so
++      // fence explicitly. On x86 the uncached doorbell store already orders
++      // earlier stores, so this sfence is redundant there but cheap.
+       store_fence();
+ 
+-      // Keep compiler ordering between wptr and doorbell writes. On x86 with
+-      // WB/coherent queue state, hardware ordering ensures the device observes
+-      // the wptr update before processing the doorbell.
+-      // this is ensured by release semantics
+       // Atomic write to prevent TSAN race when multiple threads ring doorbell
+       atomic::Store(queue_doorbell_, new_index, std::memory_order_release);
+       if (needs_kmt_doorbell_) {
+diff --git a/runtime/hsa-runtime/core/runtime/amd_sdma_queue.cpp b/runtime/hsa-runtime/core/runtime/amd_sdma_queue.cpp
+index 759ab0a42b..3e29bd35b8 100644
+--- a/runtime/hsa-runtime/core/runtime/amd_sdma_queue.cpp
++++ b/runtime/hsa-runtime/core/runtime/amd_sdma_queue.cpp
+@@ -254,8 +254,11 @@ hsa_status_t SdmaQueue::RingDoorbell(uint64_t write_index) {
+   //
+   // The public write-index operations use queue_wptr_ directly. Ensure the
+   // canonical write pointer and packet stores are visible before the doorbell.
++  // The doorbell is a store to device memory, which a release fence does not
++  // order against normal-memory stores on every CPU (lwsync on POWER), so use
++  // store_fence() as BlitSdma::ReleaseWriteAddress does.
+   atomic::Store(queue_wptr_, write_index, std::memory_order_release);
+-  std::atomic_thread_fence(std::memory_order_release);
++  store_fence();
+   *queue_doorbell_ = write_index;
+ 
+   if (core::Runtime::runtime_singleton_->thunkLoader()->IsDXG() ||
+-- 
+2.51.0
+

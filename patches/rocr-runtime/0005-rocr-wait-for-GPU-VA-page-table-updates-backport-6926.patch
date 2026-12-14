@@ -1,0 +1,232 @@
+Description: Wait for GPU VA page-table updates in KfdDriver::Map/Unmap
+Upstream-Equivalent: ROCm/rocm-systems#6926 (merged 2026-06-23 on develop, not in rocm-7.2.4); this is the 7.2.x backport used by the rocr-vawait/rocr-hwsync test builds.
+ KfdDriver::Map/Unmap (hipMemMap/hipMemSetAccess/hipMemUnmap, and HIP graph
+ MemAlloc/MemFree nodes when HIP_MEM_POOL_USE_VM=1) call amdgpu_bo_va_op() and
+ return as soon as DRM_IOCTL_AMDGPU_GEM_VA returns. amdgpu only updates
+ compute-VM page tables synchronously (by CPU) on x86_64 with fully visible
+ VRAM (amdgpu_vm_manager_init, #ifdef CONFIG_X86_64). Everywhere else the
+ update is queued on SDMA, so a kernel dispatched right after the map can take
+ a GPU page fault, or read stale translations after a VA is reused.
+ .
+ Ask the kernel for the page-table update fence through the GEM_VA
+ vm_timeline_syncobj_out field (libdrm amdgpu_bo_va_op_raw2) and wait for it
+ before returning. Size rounding and page flags are kept identical to
+ amdgpu_bo_va_op() (which ignores its flags argument and maps RWX).
+ If libdrm lacks the entry points or the kernel never signals the point
+ (no vm_timeline_syncobj_out support), fall back to the old behaviour; the
+ wait is bounded at 2 s and then disabled for the process with a message.
+ .
+ The amdgpu_device_handle the BO was imported on is carried in
+ ShareableHandle::device so that Map/Unmap can reach the DRM fd.
+ Needs libdrm >= 2.4.125-ish for amdgpu_bo_va_op_raw2 at build time (built and
+ tested against 2.4.134); an upstream version would gate this in CMake.
+Author: Elyan Labs bring-up (Raptor Talos II POWER9 + Radeon AI PRO R9700)
+Forwarded: no
+Last-Update: 2026-12-06
+---
+diff -ruN a/runtime/hsa-runtime/core/driver/kfd/amd_kfd_driver.cpp b/runtime/hsa-runtime/core/driver/kfd/amd_kfd_driver.cpp
+--- a/runtime/hsa-runtime/core/driver/kfd/amd_kfd_driver.cpp	2026-12-05 11:51:05.000000000 -0600
++++ b/runtime/hsa-runtime/core/driver/kfd/amd_kfd_driver.cpp	2026-12-06 12:44:39.027662088 -0600
+@@ -42,6 +42,7 @@
+ 
+ #include "core/inc/amd_kfd_driver.h"
+ 
++#include <atomic>
+ #include <memory>
+ #include <string>
+ 
+@@ -49,6 +50,8 @@
+ #include <amdgpu_drm.h>
+ #include <link.h>
+ #include <sys/ioctl.h>
++#include <time.h>
++#include <unistd.h>
+ #endif
+ 
+ #include "hsakmt/hsakmt.h"
+@@ -445,12 +448,65 @@
+     return HSA_STATUS_ERROR;
+ 
+   handle.handle = reinterpret_cast<uint64_t>(res.buf_handle);
++  handle.device = gpu_agent.libDrmDev();
+ #else
+   assert(!"Unimplemented!");
+ #endif
+   return HSA_STATUS_SUCCESS;
+ }
+ 
++#if defined(__linux__)
++/// GEM_VA map/unmap that returns only after the page-table update (and the
++/// TLB flush the kernel attaches to it) has completed.
++///
++/// amdgpu updates compute-VM page tables with the CPU, synchronously, only on
++/// x86_64 with fully CPU-visible VRAM. Everywhere else the update is an SDMA
++/// job and DRM_IOCTL_AMDGPU_GEM_VA returns before it lands, so a dispatch
++/// issued right after Map can fault or use stale translations. Ask the kernel
++/// for the update fence through a timeline syncobj and wait for it.
++///
++/// Falls back to the plain, unsynchronized amdgpu_bo_va_op when libdrm or the
++/// kernel cannot provide the fence.
++static int VaOpSync(amdgpu_device_handle dev, amdgpu_bo_handle bo, uint64_t offset,
++                    uint64_t size, uint64_t addr, uint32_t op) {
++  static std::atomic<bool> fence_ok{true};
++  auto* tl = core::Runtime::runtime_singleton_->thunkLoader();
++  const int fd = (dev && tl->DRM_PFN(amdgpu_device_get_fd))
++                     ? DRM_CALL(amdgpu_device_get_fd(dev)) : -1;
++  uint32_t syncobj = 0;
++  if (!fence_ok.load(std::memory_order_relaxed) || fd < 0 ||
++      !tl->DRM_PFN(amdgpu_bo_va_op_raw2) || !tl->DRM_PFN(drmSyncobjCreate) ||
++      !tl->DRM_PFN(drmSyncobjDestroy) || !tl->DRM_PFN(drmSyncobjTimelineWait) ||
++      DRM_CALL(drmSyncobjCreate(fd, 0, &syncobj)) != 0)
++    return DRM_CALL(amdgpu_bo_va_op(bo, offset, size, addr, 0, op));
++
++  // Same size rounding and page flags as amdgpu_bo_va_op() (which ignores
++  // its flags argument and always maps RWX).
++  const uint64_t page = getpagesize();
++  const uint64_t flags = (op == AMDGPU_VA_OP_MAP)
++      ? (AMDGPU_VM_PAGE_READABLE | AMDGPU_VM_PAGE_WRITEABLE | AMDGPU_VM_PAGE_EXECUTABLE) : 0;
++  uint64_t point = 1;
++  int ret = DRM_CALL(amdgpu_bo_va_op_raw2(dev, bo, offset, (size + page - 1) & ~(page - 1),
++                                          addr, flags, op, syncobj, point, 0, 0));
++  if (ret == 0) {
++    // A kernel without vm_timeline_syncobj_out support never adds the point;
++    // bound the wait so that case degrades to the old behaviour, not a hang.
++    struct timespec now;
++    clock_gettime(CLOCK_MONOTONIC, &now);
++    const int64_t deadline = int64_t(now.tv_sec) * 1000000000LL + now.tv_nsec + 2000000000LL;
++    int wr = DRM_CALL(drmSyncobjTimelineWait(fd, &syncobj, &point, 1, deadline,
++                                             DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, nullptr));
++    if (wr != 0) {
++      fence_ok.store(false, std::memory_order_relaxed);
++      fprintf(stderr, "ROCr: no GPU VA update fence (wait returned %d); "
++                      "VA updates are no longer waited for\n", wr);
++    }
++  }
++  DRM_CALL(drmSyncobjDestroy(fd, syncobj));
++  return ret;
++}
++#endif
++
+ hsa_status_t KfdDriver::Map(core::ShareableHandle handle, void *mem,
+                             size_t offset, size_t size,
+                             hsa_access_permission_t perms) {
+@@ -459,8 +515,8 @@
+   if (!ldrm_bo)
+     return HSA_STATUS_ERROR;
+ 
+-  if (DRM_CALL(amdgpu_bo_va_op(ldrm_bo, offset, size, reinterpret_cast<uint64_t>(mem),
+-                      drm_perm(perms), AMDGPU_VA_OP_MAP)) != 0)
++  if (VaOpSync(static_cast<amdgpu_device_handle>(handle.device), ldrm_bo, offset, size,
++               reinterpret_cast<uint64_t>(mem), AMDGPU_VA_OP_MAP) != 0)
+     return HSA_STATUS_ERROR;
+ #else
+   assert(!"Unimplemented!");
+@@ -475,8 +531,8 @@
+   if (!ldrm_bo)
+     return HSA_STATUS_ERROR;
+ 
+-  if (DRM_CALL(amdgpu_bo_va_op(ldrm_bo, offset, size, reinterpret_cast<uint64_t>(mem), 0,
+-                      AMDGPU_VA_OP_UNMAP)) != 0)
++  if (VaOpSync(static_cast<amdgpu_device_handle>(handle.device), ldrm_bo, offset, size,
++               reinterpret_cast<uint64_t>(mem), AMDGPU_VA_OP_UNMAP) != 0)
+     return HSA_STATUS_ERROR;
+ #else
+   assert(!"Unimplemented!");
+diff -ruN a/runtime/hsa-runtime/core/inc/driver.h b/runtime/hsa-runtime/core/inc/driver.h
+--- a/runtime/hsa-runtime/core/inc/driver.h	2026-12-05 11:51:05.000000000 -0600
++++ b/runtime/hsa-runtime/core/inc/driver.h	2026-12-06 12:44:31.316927205 -0600
+@@ -70,6 +70,8 @@
+ /// @brief Handle for exported / imported memory.
+ struct ShareableHandle {
+   uint64_t handle{};
++  /// Driver-private device the handle belongs to (KFD: amdgpu_device_handle).
++  void* device{};
+ 
+   bool IsValid() const { return handle != 0; }
+ };
+diff -ruN a/runtime/hsa-runtime/core/inc/thunk_loader.h b/runtime/hsa-runtime/core/inc/thunk_loader.h
+--- a/runtime/hsa-runtime/core/inc/thunk_loader.h	2026-12-05 11:51:05.000000000 -0600
++++ b/runtime/hsa-runtime/core/inc/thunk_loader.h	2026-12-06 12:44:31.317635089 -0600
+@@ -364,6 +364,31 @@
+                                       uint64_t flags, \
+                                       uint32_t op);
+ 
++    typedef int (DRM_DEF(amdgpu_bo_va_op_raw2))(amdgpu_device_handle dev, \
++                                      amdgpu_bo_handle bo, \
++                                      uint64_t offset, \
++                                      uint64_t size, \
++                                      uint64_t addr, \
++                                      uint64_t flags, \
++                                      uint32_t ops, \
++                                      uint32_t vm_timeline_syncobj_out, \
++                                      uint64_t vm_timeline_point, \
++                                      uint64_t input_fence_syncobj_array_in, \
++                                      uint32_t num_syncobj_handles_in);
++
++    typedef int (DRM_DEF(amdgpu_device_get_fd))(amdgpu_device_handle dev);
++
++    typedef int (DRM_DEF(drmSyncobjCreate))(int fd, uint32_t flags, uint32_t *handle);
++
++    typedef int (DRM_DEF(drmSyncobjDestroy))(int fd, uint32_t handle);
++
++    typedef int (DRM_DEF(drmSyncobjTimelineWait))(int fd, uint32_t *handles, \
++                                      uint64_t *points, \
++                                      unsigned num_handles, \
++                                      int64_t timeout_nsec, \
++                                      unsigned flags, \
++                                      uint32_t *first_signaled);
++
+     typedef int (DRM_DEF(amdgpu_bo_query_info))(amdgpu_bo_handle bo, \
+                                       struct amdgpu_bo_info* info);
+ 
+@@ -488,6 +513,12 @@
+     DRM_DEF(amdgpu_bo_export)* DRM_PFN(amdgpu_bo_export);
+     DRM_DEF(amdgpu_bo_import)* DRM_PFN(amdgpu_bo_import);
+     DRM_DEF(amdgpu_bo_va_op)* DRM_PFN(amdgpu_bo_va_op);
++    // Optional (may be NULL): used to wait for GPU VA updates to complete.
++    DRM_DEF(amdgpu_bo_va_op_raw2)* DRM_PFN(amdgpu_bo_va_op_raw2) = nullptr;
++    DRM_DEF(amdgpu_device_get_fd)* DRM_PFN(amdgpu_device_get_fd) = nullptr;
++    DRM_DEF(drmSyncobjCreate)* DRM_PFN(drmSyncobjCreate) = nullptr;
++    DRM_DEF(drmSyncobjDestroy)* DRM_PFN(drmSyncobjDestroy) = nullptr;
++    DRM_DEF(drmSyncobjTimelineWait)* DRM_PFN(drmSyncobjTimelineWait) = nullptr;
+     DRM_DEF(amdgpu_bo_query_info)* DRM_PFN(amdgpu_bo_query_info);
+     DRM_DEF(amdgpu_bo_set_metadata)* DRM_PFN(amdgpu_bo_set_metadata);
+     DRM_DEF(drmCommandWriteRead)* DRM_PFN(drmCommandWriteRead);
+diff -ruN a/runtime/hsa-runtime/core/runtime/thunk_loader.cpp b/runtime/hsa-runtime/core/runtime/thunk_loader.cpp
+--- a/runtime/hsa-runtime/core/runtime/thunk_loader.cpp	2026-12-05 11:51:05.000000000 -0600
++++ b/runtime/hsa-runtime/core/runtime/thunk_loader.cpp	2026-12-06 12:44:31.318415294 -0600
+@@ -48,6 +48,7 @@
+ #if defined(__linux__)
+ #include <dlfcn.h>
+ #include <fcntl.h>
++#include <xf86drm.h>
+ #endif
+ 
+ namespace rocr {
+@@ -411,6 +412,14 @@
+       DRM_PFN(amdgpu_bo_va_op) = (DRM_DEF(amdgpu_bo_va_op)*)dlsym(thunk_handle, "amdgpu_bo_va_op");
+       if (DRM_PFN(amdgpu_bo_va_op) == NULL) goto ERROR;
+ 
++      // Optional: VA-update wait support. Missing symbols leave these NULL.
++      DRM_PFN(amdgpu_bo_va_op_raw2) = (DRM_DEF(amdgpu_bo_va_op_raw2)*)dlsym(thunk_handle, "amdgpu_bo_va_op_raw2");
++      DRM_PFN(amdgpu_device_get_fd) = (DRM_DEF(amdgpu_device_get_fd)*)dlsym(thunk_handle, "amdgpu_device_get_fd");
++      DRM_PFN(drmSyncobjCreate) = (DRM_DEF(drmSyncobjCreate)*)dlsym(thunk_handle, "drmSyncobjCreate");
++      DRM_PFN(drmSyncobjDestroy) = (DRM_DEF(drmSyncobjDestroy)*)dlsym(thunk_handle, "drmSyncobjDestroy");
++      DRM_PFN(drmSyncobjTimelineWait) = (DRM_DEF(drmSyncobjTimelineWait)*)dlsym(thunk_handle, "drmSyncobjTimelineWait");
++      dlerror();
++
+       DRM_PFN(amdgpu_bo_query_info) = (DRM_DEF(amdgpu_bo_query_info)*)dlsym(thunk_handle, "amdgpu_bo_query_info");
+       if (DRM_PFN(amdgpu_bo_query_info) == NULL) goto ERROR;
+ 
+@@ -530,6 +539,11 @@
+       DRM_PFN(amdgpu_bo_export) = (DRM_DEF(amdgpu_bo_export)*)(&amdgpu_bo_export);
+       DRM_PFN(amdgpu_bo_import) = (DRM_DEF(amdgpu_bo_import)*)(&amdgpu_bo_import);
+       DRM_PFN(amdgpu_bo_va_op) = (DRM_DEF(amdgpu_bo_va_op)*)(&amdgpu_bo_va_op);
++      DRM_PFN(amdgpu_bo_va_op_raw2) = (DRM_DEF(amdgpu_bo_va_op_raw2)*)(&amdgpu_bo_va_op_raw2);
++      DRM_PFN(amdgpu_device_get_fd) = (DRM_DEF(amdgpu_device_get_fd)*)(&amdgpu_device_get_fd);
++      DRM_PFN(drmSyncobjCreate) = (DRM_DEF(drmSyncobjCreate)*)(&drmSyncobjCreate);
++      DRM_PFN(drmSyncobjDestroy) = (DRM_DEF(drmSyncobjDestroy)*)(&drmSyncobjDestroy);
++      DRM_PFN(drmSyncobjTimelineWait) = (DRM_DEF(drmSyncobjTimelineWait)*)(&drmSyncobjTimelineWait);
+       DRM_PFN(amdgpu_bo_query_info) = (DRM_DEF(amdgpu_bo_query_info)*)(&amdgpu_bo_query_info);
+       DRM_PFN(amdgpu_bo_set_metadata) = (DRM_DEF(amdgpu_bo_set_metadata)*)(&amdgpu_bo_set_metadata);
+ #if defined(__linux__)

@@ -207,7 +207,15 @@ update, and off x86_64 amdgpu updates compute page tables with the copy engine (
 kernels can run before the mapping exists (GPU page fault). A plain HIP VMM test (`hipMemMap` then a
 kernel, in a loop) faults within 1-36 iterations; with a 1 ms gap it does not fault but returns wrong
 data. `HIP_MEM_POOL_USE_VM=0` makes the rocBLAS graph test pass. Not ppc64el-specific in principle
-(any non-x86 host); not yet checked on x86 or on a 4k-page kernel. Not reported upstream yet.
+(any non-x86 host); not yet checked on x86.
+
+**Update 2026-12-14: already fixed upstream, so this is a backport for 7.2.x.** rocm-systems #6926
+("Use DRM_IOCTL_SYNCOBJ_TIMELINE_WAIT ioctl in hsaKmt map/unmap ops", merged 2026-06-23) waits for the
+page-table update; it is not in the `rocm-7.2.4` tag. With a 7.2.4 ROCr that carries the wait (our own
+4-file patch, same idea) the VMM and graph tests pass on a 4k-page kernel, and the full pre_checkin
+passes with HIP defaults: 238,606 passed, 0 failed (`logs/regress/2026-12-13/MATRIX.md`,
+`logs/blas-relink/precheckin-724-vmpool`). Neither the #6926 backport nor our patch is in the
+rocr-runtime debdiff yet. Every patch and its upstream state: [PATCH-LEDGER.md](PATCH-LEDGER.md).
 
 ## hipblaslt (not changed, not built)
 
@@ -222,6 +230,10 @@ Checked against the archive source `7.2.4+dfsg-1~exp1`:
   ccache, libblis-dev, libboost-all-dev, libhipblas-common-dev 7.2, librocblas-dev 7.2, python3-all,
   python3-distro, python3-simplejson, python3-ujson, python3-yappi, rocm-smi 7.2.
 - AMD's `-mno-avx` guard (rocm-libraries #14514, from the plan) was not checked against 7.2.4.
+- Large n on 7.2.x (added 2026-12-14): hipBLASLt 7.2.4 gives wrong f16->f32 `gemm_ex` results on gfx1201
+  past 65,536 macro tiles along n (rocm-libraries #13243). The fix, #2681, is on `develop` only: the
+  `rocm-7.2.4` tag commit (dabb6df) is the revert of #5146 "missing dependency #2681". A 7.2.x package
+  with hipBLASLt on gfx12 needs a backport of #2681, and rocBLAS's own Tensile path needs #16116 (open).
 
 ## llvm-toolchain-22 (not changed, not built)
 
@@ -230,6 +242,12 @@ Checked against the archive source `7.2.4+dfsg-1~exp1`:
   source was not downloaded), so "applies to Debian's tree" is unverified. A full llvm build is many
   hours on this box.
 - Check first whether 23.1.7 already has #207212; rocr 10.2 on salsa builds with clang-23.
+  (2026-12-13: it does. Debian clang 23.1.7 compiles the reproducer in `tools/llvm-168727`.)
+- What llvm#168727 blocks on ppc64el with clang 22.1.8 (2026-12-14): rocBLAS clients (Debian #1121021),
+  rocSPARSE clients (`rocsparse_host.cpp`, crash reproduced; hipSPARSE clients are built with the patched
+  clang too), rocFFT clients (Debian #1120438, still open; not re-confirmed here). The issue is still open
+  upstream and #207212 is not on release/22.x. hipCUB is a different problem: it needs host `__bf16`
+  (`amd_hip_bf16.h` static_assert), which is the bf16 item below, not #168727.
 - bf16 (`llvm-local/0002`): do not send; it sits on the closed #208598.
 
 ## Rebase onto 10.2 (salsa `debian/experimental`), not done
