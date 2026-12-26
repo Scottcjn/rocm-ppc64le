@@ -51,7 +51,7 @@ ROCr calls x86-only intrinsics (`_mm_pause`, `_mm_sfence`, `_mm_mfence`, `_mm_cl
 Why `sync` and not `eieio` on POWER: the AQL doorbell path stores a packet to normal cacheable memory, then stores the doorbell to an uncached device mapping. `eieio` and `lwsync` only order stores *within* one of those two memory domains, not across them. That is why the Linux kernel's `wmb()` is `sync` on POWER.
 
 **0002: skip the vDSO by its `linux-vdso` prefix.**
-`hsa_init()` segfaults on POWER. When ROCr scans loaded libraries for tool plugins, it skips the vDSO by searching for `"vdso.so"`. On ppc64 and s390x the vDSO is named `linux-vdso64.so.1`, so it is not skipped. The vDSO's dynamic section is never relocated, so `DT_STRTAB` stays a raw offset (`0x2d8` here), and ROCr dereferences it as a pointer. [`tools/vdso-strtab-probe.c`](tools/vdso-strtab-probe.c) shows this on any machine. The fault shows up in the boot log as `segfault (11) at 2d8` ([dmesg](logs/kfd-dmesg-7.3.4.txt)). **Already fixed upstream** in ROCm/rocm-systems [#8632](https://github.com/ROCm/rocm-systems/pull/8632) (merged July 2026, after the 7.2.4 tag), so Debian's 7.2.4 package only needs a backport.
+`hsa_init()` segfaults on POWER. (Thomas Fitzsimmons found and patched this first, in January 2026; see [prior work](#prior-work-we-build-on).) When ROCr scans loaded libraries for tool plugins, it skips the vDSO by searching for `"vdso.so"`. On ppc64 and s390x the vDSO is named `linux-vdso64.so.1`, so it is not skipped. The vDSO's dynamic section is never relocated, so `DT_STRTAB` stays a raw offset (`0x2d8` here), and ROCr dereferences it as a pointer. [`tools/vdso-strtab-probe.c`](tools/vdso-strtab-probe.c) shows this on any machine. The fault shows up in the boot log as `segfault (11) at 2d8` ([dmesg](logs/kfd-dmesg-7.3.4.txt)). **Already fixed upstream** in ROCm/rocm-systems [#8632](https://github.com/ROCm/rocm-systems/pull/8632) (merged July 2026, after the 7.2.4 tag), so Debian's 7.2.4 package only needs a backport.
 
 **0003: order write-combined ring invalidations before the read-index store (non-x86).**
 In `InterceptQueue`, consumed slots are marked INVALID with release stores, which may go into a write-combined device ring, and then `read_dispatch_id` is published with another release store to cacheable memory. On x86, `X64_ORDER_WC` makes that release emit `sfence`. On POWER a release store is `lwsync` + store, and `lwsync` does not order device-memory stores before a later cacheable store. Only interceptor queues with device-memory rings reach this code. Found by the review panel (Grok), confirmed in source. x86 code is unchanged.
@@ -162,7 +162,13 @@ LD_LIBRARY_PATH=/opt/rocm-src/lib ./build/rocminfo
 
 ## Prior work we build on
 
-- **Thomas Fitzsimmons (fitzsim)** ran HIP and llama.cpp on a Talos II with an R9700 in January 2026 and documented the KFD VCRAT problem. On the 7.3.4 kernel we did not need that patch, but his write-up is why we knew where to look.
+- **[Thomas Fitzsimmons (fitzsim)](https://github.com/fitzsim)** got there first. In January 2026 Thomas had an R9700 running HIP and llama.cpp on their own Talos II, and [wrote up the whole journey](https://www.fitzsim.org/blog/?p=797). It is a great read, and it is why we knew where to look. Thomas found, before we did:
+  - **The vDSO startup crash.** `rocminfo` segfaulted on POWER because the vDSO has a different name on ppc64. Thomas debugged it and patched it. Our patch 0002 fixes the same bug.
+  - **The missing GPU in KFD.** Thomas traced it to VCRAT parsing on non-x86 machines and wrote [a kernel fix](https://github.com/ROCm/amdgpu/pull/205). On the 7.3.4 kernel we did not need that patch.
+  - **The page size conflict.** Thomas hit GPU mapping failures on 64 KiB pages and got the card working by switching to 4 KiB.
+  - **The `__bf16` build failure in hipBLASLt**, with a workaround.
+
+  Thomas also wrote the original POWER9 half-precision (f16) speedups in ggml, through [whisper.cpp](https://www.fitzsim.org/blog/?p=484), and its PPC64 big-endian support. We are thrilled to have Thomas following along and testing. Thank you!
 - **Debian ROCm team** (Christian Kastner, Cordell Bloor and others) carries ppc64el patches for `_mm_pause`, memory barriers and endian detection, marked "not forwarded / needs an expert". 0001 aims to settle those upstream in one place, and covers the doorbell site added since.
 - **AMD**: ROCm on ppc64le is tracked in [TheRock#5518](https://github.com/ROCm/TheRock/issues/5518). Its planning RFC notes there is no ppc64le GPU test hardware, and this box can help with that.
 
