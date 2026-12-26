@@ -138,11 +138,17 @@ The same two branches as a diff for stable-diffusion.cpp's vendored ggml are in 
 echo "deb http://deb.debian.org/debian trixie-backports main non-free-firmware" > /etc/apt/sources.list.d/backports.list
 apt update && apt install -t trixie-backports linux-image-powerpc64le linux-headers-powerpc64le firmware-amd-graphics libelf-dev
 apt install cmake ninja-build libdrm-dev libnuma-dev xxd clang-19 lld-19 llvm-19-dev libclang-19-dev
+# add iommu=novmerge to the kernel command line first (see the note below)
 # reboot into the 7.3.x kernel, check /dev/kfd exists
 
 git clone --depth 1 --branch rocm-7.2.4 --filter=blob:none --sparse https://github.com/ROCm/rocm-systems
 cd rocm-systems && git sparse-checkout set projects/rocr-runtime projects/rocminfo
-git am /path/to/rocm-ppc64le/patches/rocr-runtime/*.patch /path/to/rocm-ppc64le/workarounds/*.patch
+P=/path/to/rocm-ppc64le/patches
+git am $P/rocr-runtime/000[1-4]*.patch $P/../workarounds/*.patch
+git apply --directory=projects/rocr-runtime $P/rocr-runtime/0005*.patch
+git apply $P/libhsakmt/*.patch
+# 0006 is for newer ROCm (develop / 10.x): amd_sdma_queue.cpp does not exist in 7.2.4
+# 64 KiB page kernels also need: git apply --directory=projects/rocr-runtime $P/rocr-runtime-64k/*.patch
 cd projects/rocr-runtime
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/rocm-src \
   -DLLVM_DIR=/usr/lib/llvm-19/lib/cmake/llvm -DClang_DIR=/usr/lib/llvm-19/lib/cmake/clang \
@@ -151,6 +157,8 @@ cmake --build build && cmake --install build
 cd ../rocminfo && cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/rocm-src && cmake --build build
 LD_LIBRARY_PATH=/opt/rocm-src/lib ./build/rocminfo
 ```
+
+**GPU freezes with large buffers:** `ppc_iommu_map_sg()` overflows a 32-bit length when a merged mapping passes 4 GiB. This froze the R9700 (EEH) in our tests. Boot with `iommu=novmerge` until the fix is in your kernel: 80 of 80 test rounds were clean with it, and 80 of 80 with the fix. Tested on 64 KiB pages only. [Patch on the kernel list](https://lore.kernel.org/all/20261226-powerpc-iommu-sg-overflow-v1-1-bec6290809e2@elyanlabs.ai/).
 
 ## Prior work we build on
 
